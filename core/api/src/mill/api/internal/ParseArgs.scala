@@ -123,24 +123,35 @@ private[mill] object ParseArgs {
     } else Result.Success(())
   }
 
-  def extractSegments(selectorString: String): Result[(String, Segments)] = {
-
-    // compatibility heuristics which syntax to parse
-
+  // compatibility heuristics which syntax to parse
+  private def shouldUseSlashSyntax(selectorString: String): Boolean = {
     val dot = selectorString.indexOf(".")
     val slash = selectorString.indexOf("/")
 
-    val sel = (dot, slash) match {
+    (dot, slash) match {
       // there are no dots, default to the new selector
-      case (-1, _) => slashSelector(using _)
+      case (-1, _) => true
       // a dot without a slash is old syntax
-      case (_, -1) => nonSlashSelector(using _)
+      case (_, -1) => false
       // We see a slash before a dot
       // un-matched corner case: an external module without a dot, but I never saw this, so we accept this
-      case (d, s) if s < d => slashSelector(using _)
+      case (d, s) if s < d => true
       // other cases, dot before slash
-      case _ => nonSlashSelector(using _)
+      case _ => false
     }
+  }
+
+  def extractSegments(selectorString: String): Result[(String, Segments)] = {
+    val useSlashSyntax = Segments.useSlashSyntax.getOrElse {
+      val useSlashSyntax = shouldUseSlashSyntax(selectorString)
+      // Persist decision in system property
+      sys.props.put(classOf[Segments].getName + ".useSlashSyntax",
+        if(useSlashSyntax) "1" else "0"
+      )
+      useSlashSyntax
+    }
+
+    val sel = if (useSlashSyntax) slashSelector(using _) else nonSlashSelector(using _)
 
     parse(selectorString, sel) match {
       case f: Parsed.Failure => Result.Failure(s"Parsing exception ${f.msg}")

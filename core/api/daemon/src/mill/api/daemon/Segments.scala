@@ -34,7 +34,7 @@ final case class Segments private (value: Seq[Segment]) {
     // Replace `.`, `/`, and `:` with `_` since they have special meaning in Mill selectors
     def renderCross(cross: Segment.Cross): Seq[String] =
       cross.value.map {
-        case x if Segments.useSlashSyntax => x.replace('/', '_')
+        case x if Segments.useSlashSyntax.getOrElse(false) => x.replace('/', '_')
         case x => x.replace("/", "_").replace('.', '_').replace(':', '_')
       }
 
@@ -77,6 +77,7 @@ object Segments {
   def apply(items: Seq[Segment]): Segments = new Segments(items.toVector)
   def labels(values: String*): Segments = Segments(values.map(Segment.Label(_)).toVector)
   // experimental, see https://github.com/com-lihaoyi/mill/issues/7027
-  private val useSlashSyntax = sys.env.getOrElse("MILL_USE_SLASH_SYNTAX", "0") == "1"
-  def segmentSeparator: String = if (useSlashSyntax) "/" else "."
+  private[mill] def useSlashSyntax: Option[Boolean] = sys.env.get("MILL_USE_SLASH_SYNTAX").map(_ == "1")
+    .orElse(sys.props.get(classOf[Segments].getName + ".useSlashSyntax").map(_ == "1"))
+  def segmentSeparator: String = if (useSlashSyntax.getOrElse(false)) "/" else "."
 }
