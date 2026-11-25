@@ -9,6 +9,7 @@ import mill.androidlib.manifestmerger.AndroidManifestMerger
 import mill.androidlib.bsp.BspAndroidModule
 import mill.androidlib.idea.GenIdeaAndroidModule
 import mill.api.daemon.internal.bsp.BspBuildTarget
+import mill.api.daemon.internal.{EvaluatorApi, internal}
 import mill.api.{ModuleRef, PathRef, Task}
 import mill.javalib.*
 import mill.javalib.api.CompilationResult
@@ -396,6 +397,42 @@ trait AndroidModule extends JavaModule { outer =>
 
   def androidUnpackedAarMvnDeps: T[Seq[UnpackedDep]] = Task {
     extractAarFiles(androidAarMvnDeps().map(_.path), androidAarArchiveCache())
+  }
+
+  /** Same resolution as [[resolvedMvnDeps]], so sources match the classpath versions. */
+  override def bspMvnDependencySources: T[Seq[PathRef]] = Task {
+    resolvedMvnDeps0(sources = true)()
+  }
+
+  /**
+   * AAR `classes.jar`s copied as `<name>/<name>.jar` with `<name>-sources.jar` next to it,
+   * as IDEs name libraries and pair sources by file name. Only used by IDE tasks.
+   */
+  def androidAarIdeLibraries: T[Seq[AndroidAarIdeLibrary]] = Task {
+    val sourcesJars = bspMvnDependencySources().map(pr => pr.path.last -> pr.path).toMap
+    // One directory per AAR, as different AARs can share a name
+    androidUnpackedAarMvnDeps().zipWithIndex.flatMap { (dep, index) =>
+      dep.classesJar.map { classesJar =>
+        val dir = Task.dest / index.toString
+        val jar = dir / s"${dep.name}.jar"
+        os.copy(classesJar.path, jar, createFolders = true)
+        val sources = sourcesJars.get(s"${dep.name}-sources.jar").map { src =>
+          os.copy(src, dir / src.last)
+          PathRef(dir / src.last)
+        }
+        AndroidAarIdeLibrary(classesJar, PathRef(jar), sources)
+      }
+    }
+  }
+
+  /** [[compileClasspath]] with AAR jars replaced by [[androidAarIdeLibraries]]. */
+  @internal
+  override def bspCompileClasspath(
+      needsToMergeResourcesIntoCompileDest: Boolean
+  ) = Task.Anon { (_: EvaluatorApi) =>
+    val ideJars: Map[os.Path, os.Path] =
+      androidAarIdeLibraries().map(lib => lib.classesJar.path -> lib.jar.path).toMap
+    compileClasspath().map(pr => sanitizeUri(ideJars.getOrElse(pr.path, pr.path)))
   }
 
   def androidResolvedCompileMvnDeps: T[Seq[PathRef]] = Task {
@@ -1000,6 +1037,12 @@ case class AndroidLinkedResources(
     apk: PathRef,
     generatedSourcesDir: PathRef,
     proguardRulesFile: PathRef
+) derives upickle.default.ReadWriter
+
+case class AndroidAarIdeLibrary(
+    classesJar: PathRef,
+    jar: PathRef,
+    sources: Option[PathRef]
 ) derives upickle.default.ReadWriter
 
 private[androidlib] object AndroidModule {

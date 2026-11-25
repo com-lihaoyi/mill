@@ -11,8 +11,15 @@ trait GenIdeaAndroidModule extends mill.javalib.idea.GenIdeaModule {
   def javaModuleRef: mill.api.ModuleRef[AndroidModule]
 
   override private[mill] def extDependencies = Task {
+    // TODO: point the .idea libraries at the archive cache classes.jar and coursier's sources jars,
+    // instead of using the androidAarIdeLibraries copies
     super.extDependencies().filter(_.path.ext != "aar")
-      ++ javaModuleRef().androidUnpackedAarMvnDeps().flatMap(_.classesJar)
+      ++ javaModuleRef().androidAarIdeLibraries().map(_.jar)
+  }
+
+  /** Reuses the sources resolution of [[AndroidModule.bspMvnDependencySources]]. */
+  override private[mill] def externalSources = Task {
+    javaModuleRef().bspMvnDependencySources()
   }
 
   /**
