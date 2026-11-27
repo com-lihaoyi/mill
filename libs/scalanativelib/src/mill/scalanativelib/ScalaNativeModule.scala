@@ -17,6 +17,7 @@ import mill.scalanativelib.worker.{
   api as workerApi
 }
 import mill.scalanativelib.worker.api.ScalaNativeWorkerApi
+import mill.util.Version
 import os.{Path, Shellable}
 
 import java.lang
@@ -180,6 +181,31 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
     nativeGCInput().getOrElse(withScalaNativeBridge.apply().apply(_.defaultGarbageCollector()))
   }
 
+  /** Tunable garbage collector options for Scala Native 0.5.13 and newer. */
+  def nativeGarbageCollectorConfig: T[GarbageCollectorConfig] = Task {
+    GarbageCollectorConfig.empty
+  }
+
+  private[scalanativelib] def validatedGarbageCollectorConfig: T[GarbageCollectorConfig] = Task {
+    val options = nativeGarbageCollectorConfig()
+    val version = scalaNativeVersion()
+    if (
+      options != GarbageCollectorConfig.empty &&
+      !Version.isAtLeast(version, "0.5.13")(using Version.MavenOrdering)
+    ) {
+      Result.Failure(
+        s"nativeGarbageCollectorConfig requires Scala Native 0.5.13 or newer (got $version)"
+      )
+    } else if (
+      options.metricsEnabled.nonEmpty &&
+      !Version.isAtLeast(version, "0.5.14")(using Version.MavenOrdering)
+    ) {
+      Result.Failure(
+        s"nativeGarbageCollectorConfig.metricsEnabled requires Scala Native 0.5.14 or newer (got $version)"
+      )
+    } else Result.Success(options)
+  }
+
   def nativeTarget: T[Option[String]] = Task { None }
 
   // Options that are passed to clang during compilation
@@ -208,6 +234,42 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
 
   /** Shall linker dump intermediate NIR after every phase? */
   def nativeDump: T[Boolean] = Task { false }
+
+  protected def nativeEmitTextualIRInput: T[Option[Boolean]] = Task.Input {
+    Task.env.get("SCALANATIVE_EMIT_TEXTUAL_IR") match {
+      case None => Result.Success(None)
+      case Some(value) =>
+        value.trim.toLowerCase(java.util.Locale.ROOT) match {
+          case "1" | "true" => Result.Success(Some(true))
+          case "0" | "false" => Result.Success(Some(false))
+          case _ =>
+            Result.Failure(
+              s"SCALANATIVE_EMIT_TEXTUAL_IR=$value is not valid. Allowed values are: [1, 0, true, false]"
+            )
+        }
+    }
+  }
+
+  /**
+   * Shall codegen emit textual LLVM IR (`.ll`) instead of binary LLVM bitcode (`.bc`)?
+   * Requires Scala Native 0.5.14 or newer; older versions always emit `.ll`.
+   */
+  def nativeEmitTextualIR: T[Boolean] = Task {
+    nativeEmitTextualIRInput().getOrElse(false)
+  }
+
+  private[scalanativelib] def validatedEmitTextualIR: T[Boolean] = Task {
+    val emitTextualIR = nativeEmitTextualIR()
+    val version = scalaNativeVersion()
+    if (
+      emitTextualIR &&
+      !Version.isAtLeast(version, "0.5.14")(using Version.MavenOrdering)
+    ) {
+      Result.Failure(
+        s"nativeEmitTextualIR requires Scala Native 0.5.14 or newer (got $version)"
+      )
+    } else Result.Success(emitTextualIR)
+  }
 
   // The LTO mode to use used during a release build
   protected def nativeLTOInput: T[Option[LTO]] = Task.Input {
@@ -279,7 +341,9 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
       toWorkerApi(logLevel()),
       toWorkerApi(nativeBuildTarget()),
       toWorkerApi(nativeSourceLevelDebuggingConfig()),
-      nativeBaseName()
+      nativeBaseName(),
+      validatedGarbageCollectorConfig(),
+      validatedEmitTextualIR()
     )) match {
       case Right(config) => Result.Success(NativeConfig(config))
       case Left(error) => Result.Failure(error)
