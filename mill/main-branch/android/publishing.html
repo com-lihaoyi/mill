@@ -793,7 +793,7 @@ In addition to AndroidKotlinModule, we utilize <code>AndroidLibModule</code>, wh
 library building (AAR artifact) and local publishing with minimal configuration.</p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-androidlib-kotlin-4-sum-lib-kotlin.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/androidlib/kotlin/4-sum-lib-kotlin">browse</a>)</div>
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-7-36dcc0/mill-dist-1.4.0-example-androidlib-kotlin-4-sum-lib-kotlin.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/androidlib/kotlin/4-sum-lib-kotlin">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">//| mill-jvm-version: zulu:21
 
@@ -811,7 +811,7 @@ import publish.*</code></pre>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object androidSdkModule0 extends AndroidSdkModule {
-  def buildToolsVersion = "35.0.0"
+  def buildToolsVersion = "37.0.0"
 }
 
 object lib extends AndroidKotlinModule, AndroidLibModule {
@@ -819,7 +819,7 @@ object lib extends AndroidKotlinModule, AndroidLibModule {
   def artifactName = "sumlib-kotlin"
   def androidSdkModule = mill.api.ModuleRef(androidSdkModule0)
   def androidMinSdk = 19
-  def androidCompileSdk = 35
+  def androidCompileSdk = 37
   def kotlinVersion = "2.0.20"
 
   def androidLibPackage = "com.example"
@@ -845,7 +845,7 @@ object app extends AndroidAppKotlinModule {
   def kotlinVersion = "2.0.20"
   def androidSdkModule = mill.api.ModuleRef(androidSdkModule0)
   def androidMinSdk = 19
-  def androidCompileSdk = 35
+  def androidCompileSdk = 37
 
   def androidApplicationId = "com.example.app"
   def androidApplicationNamespace = "com.example.app"
