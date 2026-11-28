@@ -89,9 +89,11 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
       Seq(Deps.unrollPlugin)
   }
 
-  override def allScalacOptions: T[Seq[String]] = super.allScalacOptions()
-    // we need to remove the manually added sourceode dep which is not an plugin
-    .filterNot(o => o.startsWith("-Xplugin:") && o.contains("sourcecode_3"))
+  // we need to remove the manually added sourceode dep which is not an plugin
+  private def optionsFilter(o: String): Boolean =
+    o.startsWith("-Xplugin:") && o.contains("sourcecode_3")
+
+  override def allScalacOptions: T[Seq[String]] = super.allScalacOptions().filterNot(optionsFilter)
 
   def mandatoryMvnDeps = Task {
     val sv = scalaVersion()
@@ -113,6 +115,8 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
     def forkEnv = super.forkEnv() ++ outer.testForkEnv()
     override def repositoriesTask = super[MillJavaModule].repositoriesTask
     override def resolutionParams = super[MillJavaModule].resolutionParams
+
+    override def allScalacOptions: T[Seq[String]] = super.allScalacOptions().filterNot(optionsFilter)
 
     def selectiveInputs: Seq[Task[?]] = null
     override def testForked(args: String*) = Task.Command(selectiveInputs = selectiveInputs) {
