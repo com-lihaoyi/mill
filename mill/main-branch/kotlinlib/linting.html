@@ -844,7 +844,7 @@ make yor module extend <code>mill.javalib.errorprone.ErrorProneModule</code>, wh
 allow you to run checks via <code>./mill __.detekt</code></p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-1-linting.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/1-linting/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-1-linting.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/1-linting/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, kotlinlib.detekt.DetektModule]
 kotlinVersion: 2.2.20</code></pre>
@@ -868,14 +868,14 @@ static code analyzer for linting a <code>KotlinModule</code>, by mixing in the t
 <code>DetektModule</code> and calling the <code>detekt</code> task:</p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-2-detekt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/2-detekt/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-2-detekt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/2-detekt/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, detekt.DetektModule]
 kotlinVersion: 2.2.20</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">src/example/Foo.kt (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-2-detekt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/2-detekt/src/example/Foo.kt">browse</a>)</div>
+<div class="title">src/example/Foo.kt (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-2-detekt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/2-detekt/src/example/Foo.kt">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-kt hljs" data-lang="kt">package example
 
@@ -917,7 +917,7 @@ linter on a <code>KotlinModule</code>, by mixing in the trait <code>KtlintModule
 code formatting violations, via the <code>--format</code> flag shown below:</p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-3-ktlint.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/3-ktlint/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-3-ktlint.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/3-ktlint/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, ktlint.KtlintModule]
 kotlinVersion: 2.2.20</code></pre>
@@ -948,7 +948,7 @@ autoformatter from Facebook both to enforce and apply formatting to your <code>K
 source files. You can configure a non-default version of KtFmt by overriding <code>def ktfmtVersion</code></p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-4-ktfmt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/4-ktfmt/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-4-ktfmt.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/4-ktfmt/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, ktfmt.KtfmtModule]
 kotlinVersion: 2.2.20</code></pre>
@@ -983,14 +983,14 @@ as opposed to using a different plugin/command for each group.</p>
 provide a JSON configuration file with the format specifications.</p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, spotless.SpotlessModule]
 kotlinVersion: 2.2.20</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">src/A.kt (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/src/A.kt">browse</a>)</div>
+<div class="title">src/A.kt (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/src/A.kt">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-kt hljs" data-lang="kt">import a.*
 
@@ -1007,7 +1007,7 @@ fun main() {
 </div>
 </div>
 <div class="listingblock">
-<div class="title">src/B.java (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/src/B.java">browse</a>)</div>
+<div class="title">src/B.java (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/src/B.java">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import mylib.Unused;
 import mylib.UsedB;
@@ -1026,13 +1026,13 @@ UsedA.someMethod();
 </div>
 </div>
 <div class="listingblock">
-<div class="title">LICENSE (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/LICENSE">browse</a>)</div>
+<div class="title">LICENSE (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/LICENSE">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-none hljs">// GPL</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">.spotless-formats.json (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/.spotless-formats.json">browse</a>)</div>
+<div class="title">.spotless-formats.json (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-6-spotless.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/6-spotless/.spotless-formats.json">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-json hljs" data-lang="json">[
   {
@@ -1184,13 +1184,13 @@ enforce formatting gradually aka <a href="https://github.com/diffplug/spotless/t
 <p>We define a module with an incorrectly formatted file.</p>
 </div>
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-javalib-linting-6-spotless-ratchet.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/javalib/linting/6-spotless-ratchet/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-javalib-linting-6-spotless-ratchet.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/javalib/linting/6-spotless-ratchet/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [JavaModule, spotless.SpotlessModule]</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">src/A.java (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-javalib-linting-6-spotless-ratchet.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/javalib/linting/6-spotless-ratchet/src/A.java">browse</a>)</div>
+<div class="title">src/A.java (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-javalib-linting-6-spotless-ratchet.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/javalib/linting/6-spotless-ratchet/src/A.java">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import mylib.Unused;
 import mylib.UsedB;
@@ -1304,13 +1304,131 @@ ratchet found changes in 1 files</code></pre>
 </div>
 </div>
 </div>
+<div class="sect2">
+<h3 id="_custom_formatter_steps"><a class="anchor" href="#_custom_formatter_steps"></a>Custom Formatter Steps</h3>
+<div class="paragraph">
+<p>If the <a href="https://mill-build.org/api/latest/mill/javalib/spotless/Format.html">format steps</a> provided by Mill&#8217;s
+<a href="https://github.com/diffplug/spotless">Spotless</a> plugin are not sufficient,
+you can implement your own formatter step using the
+<a href="https://mill-build.org/api/latest/mill/javalib/spotless/Format$$CustomFormat.html"><code>Format.CustomFormat</code></a> step.</p>
+</div>
+<div class="paragraph">
+<p>Define a module that extends <a href="https://mill-build.org/api/latest/mill/javalib/spotless/SpotlessModule.html">SpotlessModule</a>.
+Then create a module that holds the dependencies required and your custom formatter steps.</p>
+</div>
+<div class="listingblock">
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-7-spotless-custom.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/7-spotless-custom">browse</a>)</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
+
+import mill.*
+import mill.kotlinlib.*
+import mill.javalib.spotless.*
+
+object `package` extends KotlinModule, SpotlessModule {
+  def kotlinVersion = "2.2.20"
+
+  // The `formatter` module contains the implementation of our custom formatter step.
+  object formatter extends KotlinModule {
+    def kotlinVersion = "2.2.20"
+    // The dependencies your formatter requires.
+    override def mvnDeps = Seq(
+      mvn"com.github.vertical-blank:sql-formatter:2.0.3"
+    )
+    // Required to have the Spotless API present. While formatting, Mill will provide it
+    override def compileMvnDeps = Seq(
+      mvn"com.diffplug.spotless:spotless-lib:3.3.1"
+    )
+  }
+
+  // Override `spotlessFormats` to configure the specifications in-code.
+  // The `Format.CustomFormat` step instantiates `formatter.SQLFormatter` class,
+  // loaded from the classpath of the `formatter` module, and applies it to SQL files
+  override def spotlessFormats = Task {
+    Seq(
+      // The list of formatters. In this example the custom format for SQL
+      Format("glob:src/**.sql")(
+        Format.CustomFormat(
+          className = "formatter.SQLFormatter",
+          classPath = formatter.runClasspath()
+        )
+      )
+    )
+  }
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The custom formatter step class must implement the
+<a href="https://javadoc.io/doc/com.diffplug.spotless/spotless-lib/latest/com/diffplug/spotless/FormatterStep.html"><code>FormatterStep</code></a>
+interface.</p>
+</div>
+<div class="paragraph">
+<p>In this example we use the <a href="https://github.com/vertical-blank/sql-formatter">sql-formatter</a>
+to format SQL files.</p>
+</div>
+<div class="listingblock">
+<div class="title">formatter/src/formatter/SQLFormatter.kt (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-7-spotless-custom.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/7-spotless-custom/formatter/src/formatter/SQLFormatter.kt">browse</a>)</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kt hljs" data-lang="kt">package formatter
+
+import com.diffplug.spotless.FormatterStep
+import com.github.vertical_blank.sqlformatter.SqlFormatter
+import java.io.File
+
+class SQLFormatter : FormatterStep {
+
+    override fun getName(): String = "custom-sql-format"
+
+    override fun format(raw: String, file: File): String = SqlFormatter.format(raw)
+
+    override fun close() {
+        // nothing to clean up
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="title">src/sql-script.sql (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-7-spotless-custom.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/7-spotless-custom/src/sql-script.sql">browse</a>)</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">SELECT * FROM table1</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Next, we run the <code>spotless</code> command to check/apply the format specifications.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-console hljs" data-lang="console">&gt; ./mill spotless --check    # check fails initially
+checking format in 1 sql files
+format errors in src/sql-script.sql
+format errors in 1 files
+error: ...format check failed for 1 files
+
+&gt; ./mill spotless           # auto-fix format
+formatting src/sql-script.sql
+formatted 1 files
+
+&gt; ./mill spotless           # fast incremental format
+1 sql files are already formatted</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The <code>spotlessFormats</code> override can freely combine the <code>Format.CustomFormat</code> step
+with the built-in steps. Overriding it will ignore the <code>.spotless-formats.json</code> file.</p>
+</div>
+<div class="paragraph">
+<p>For the full list of format steps and configuration options, see
+<a href="https://mill-build.org/api/latest/mill/javalib/spotless/Format.html">API documentation</a>.</p>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
 <h2 id="_code_coverage_with_kover"><a class="anchor" href="#_code_coverage_with_kover"></a>Code Coverage with Kover</h2>
 <div class="sectionbody">
 <div class="listingblock">
-<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/build.mill.yaml">browse</a>)</div>
+<div class="title">build.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/build.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, mill.kotlinlib.kover.KoverModule]
 kotlinVersion: 2.2.20
@@ -1318,7 +1436,7 @@ koverVersion: "0.8.3"</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">test/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/test/package.mill.yaml">browse</a>)</div>
+<div class="title">test/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/test/package.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [build.KotlinTests, TestModule.Junit5]
 mvnDeps:
@@ -1326,14 +1444,14 @@ mvnDeps:
 </div>
 </div>
 <div class="listingblock">
-<div class="title">bar/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/bar/package.mill.yaml">browse</a>)</div>
+<div class="title">bar/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/bar/package.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [KotlinModule, mill.kotlinlib.kover.KoverModule]
 kotlinVersion: 2.2.20</code></pre>
 </div>
 </div>
 <div class="listingblock">
-<div class="title">bar/test/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-5-0cfedc/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/bar/test/package.mill.yaml">browse</a>)</div>
+<div class="title">bar/test/package.mill.yaml (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.0-6-faca84/mill-dist-1.4.0-example-kotlinlib-linting-5-kover.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.0/example/kotlinlib/linting/5-kover/bar/test/package.mill.yaml">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">extends: [build.bar.KotlinTests, TestModule.Junit5]
 mvnDeps:
