@@ -12,6 +12,7 @@ into your IDE, Mill recursively walks your workspace folder looking for
 - `**/resources/`
 - `**/out/`
 - `**/target/`
+- `**/node_modules/`
 
 While these default script ignore paths should be enough for most projects,
 you can add additional folders to this list via `//| bspScriptIgnore: [...]`

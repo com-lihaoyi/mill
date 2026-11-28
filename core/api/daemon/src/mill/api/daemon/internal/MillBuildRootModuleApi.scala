@@ -14,7 +14,9 @@ object MillBuildRootModuleApi {
     "**/resources/",
     "**/out/",
     "**/.bsp/mill-bsp-out/",
-    "**/target/"
+    "**/target/",
+    // Very common to have, can slow the BSP scanning down 10s of seconds
+    "**/node_modules/"
   )
 
   def bspScriptIgnore(evaluators: Seq[EvaluatorApi]): Seq[String] = {
