@@ -116,7 +116,8 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
     override def repositoriesTask = super[MillJavaModule].repositoriesTask
     override def resolutionParams = super[MillJavaModule].resolutionParams
 
-    override def allScalacOptions: T[Seq[String]] = super.allScalacOptions().filterNot(optionsFilter)
+    override def allScalacOptions: T[Seq[String]] =
+      super.allScalacOptions().filterNot(optionsFilter)
 
     def selectiveInputs: Seq[Task[?]] = null
     override def testForked(args: String*) = Task.Command(selectiveInputs = selectiveInputs) {
