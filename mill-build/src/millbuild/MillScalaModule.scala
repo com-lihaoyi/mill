@@ -82,7 +82,7 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
          Deps.millModuledefsPlugin
            // sourcecode is too old
            .exclude("com.lihaoyi" -> "sourcecode_3"),
-         // when cleaning up, also cleanup [[allScalacOptions]]
+         // when cleaning up, also cleanup [[allScalacOptions]] / [[optionsFilter]]
          Deps.sourcecode
        )
        else Seq()) ++
