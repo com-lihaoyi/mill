@@ -18,7 +18,6 @@ import scala.concurrent.duration.*
 import scala.jdk.OptionConverters.RichOptional
 import scala.xml.*
 import mill.api.daemon.internal.bsp.BspBuildTarget
-import mill.api.daemon.internal.EvaluatorApi
 import mill.javalib.testrunner.TestResult
 
 import scala.util.Properties.isWin
@@ -132,15 +131,6 @@ trait AndroidAppModule extends AndroidModule { outer =>
       s"""int VERSION_CODE = ${androidVersionCode()}""",
       s"""String VERSION_NAME = "${androidVersionName()}""""
     )
-  }
-
-  @internal
-  override def bspCompileClasspath(
-      needsToMergeResourcesIntoCompileDest: Boolean
-  ) = Task.Anon { (ev: EvaluatorApi) =>
-    compileClasspath().map(
-      _.path
-    ).map(UnresolvedPath.ResolvedPath(_)).map(_.resolve(os.Path(ev.outPathJava))).map(sanitizeUri)
   }
 
   @internal

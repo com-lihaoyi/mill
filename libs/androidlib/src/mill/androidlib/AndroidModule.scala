@@ -8,6 +8,7 @@ import mill.androidlib.manifestmerger.AndroidManifestMerger
 import mill.androidlib.bsp.BspAndroidModule
 import mill.androidlib.idea.GenIdeaAndroidModule
 import mill.api.daemon.internal.bsp.BspBuildTarget
+import mill.api.daemon.internal.{EvaluatorApi, internal}
 import mill.api.{ModuleRef, PathRef, Task}
 import mill.javalib.*
 import mill.javalib.api.CompilationResult
@@ -344,7 +345,7 @@ trait AndroidModule extends JavaModule { outer =>
   }
 
   /** The `android.jar`s of module dependencies that differ from this module's */
-  private def androidModuleDepsPlatformJars: T[Seq[PathRef]] = Task {
+  def androidModuleDepsPlatformJars: T[Seq[PathRef]] = Task {
     Task.traverse((transitiveModuleCompileModuleDeps ++ transitiveModuleRunModuleDeps).distinct) {
       case m: AndroidModule =>
         Task.Anon(Seq(m.androidPlatform().androidJar))
@@ -366,6 +367,15 @@ trait AndroidModule extends JavaModule { outer =>
     // TODO process metadata shipped with Android libs. It can have some rules with Target SDK, for example.
     // TODO support baseline profiles shipped with Android libs.
     androidDepsClasspath() ++ androidTransitiveLibRClasspath() ++ androidTransitiveModuleRClasspath()
+  }
+
+  @internal
+  override def bspCompileClasspath(
+      needsToMergeResourcesIntoCompileDest: Boolean
+  ) = Task.Anon { (ev: EvaluatorApi) =>
+    compileClasspath().map(
+      _.path
+    ).map(UnresolvedPath.ResolvedPath(_)).map(_.resolve(os.Path(ev.outPathJava))).map(sanitizeUri)
   }
 
   /**
