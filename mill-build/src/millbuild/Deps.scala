@@ -231,7 +231,7 @@ object Deps {
   // native-terminal uses FFM on Java >= 22, which requires GraalVM >= 25 for native images
   // on AArch64 (see oracle/graal#8113 and Settings.graalvmJvmId)
   val nativeTerminal = mvn"io.github.alexarchambault.native-terminal:native-terminal:0.1.0"
-  val zinc = mvn"org.scala-sbt::zinc:2.1.0"
+  val zinc = mvn"org.scala-sbt::zinc:2.1.1"
   // keep in sync with doc/antora/antory.yml
   val bsp4j = mvn"ch.epfl.scala:bsp4j:2.2.0-M2"
   // https://github.com/google/gson/releases/tag/gson-parent-2.13.2
