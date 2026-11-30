@@ -72,21 +72,21 @@ trait AndroidSdkManagerModule extends Module {
 
   private def isLicenseAccepted(
       sdkPath: os.Path,
-      remoteReposInfo: os.Path,
+      repositoryXml: os.Path,
       packageName: String
   ): Boolean = {
-    val (licenseName, licenseHash) = licenseForPackage(remoteReposInfo, packageName)
+    val (licenseName, licenseHash) = licenseForPackage(repositoryXml, packageName)
     val licenseFile = sdkPath / "licenses" / licenseName
     os.exists(licenseFile) && os.isFile(licenseFile) && os.read(licenseFile).contains(licenseHash)
   }
 
-  private def licenseForPackage(remoteReposInfo: os.Path, packageName: String): (String, String) = {
-    val repositoryInfo = XML.loadFile(remoteReposInfo.toIO)
+  private def licenseForPackage(repositoryXml: os.Path, packageName: String): (String, String) = {
+    val repositoryInfo = XML.loadFile(repositoryXml.toIO)
     val remotePackage = (repositoryInfo \ "remotePackage")
       .filter(_ \@ "path" == packageName)
       .headOption
       .getOrElse {
-        sys.error(s"Couldn't find package $packageName in repository info at ${remoteReposInfo}")
+        sys.error(s"Couldn't find package $packageName in repository info at ${repositoryXml}")
       }
     val licenseName = (remotePackage \ "uses-license").head \@ "ref"
     val licenseText = (repositoryInfo \ "license")
@@ -101,6 +101,14 @@ trait AndroidSdkManagerModule extends Module {
       .trim
     val licenseHash = hexArray(sha1.digest(licenseText.getBytes(StandardCharsets.UTF_8)))
     (licenseName, licenseHash)
+  }
+
+  /** Downloads the remote SDK repository metadata */
+  private def fetchRepositoryXml(remotePackagesUrl: String)(using TaskCtx): os.Path = {
+    if (Task.offline) Task.fail("Can't fetch remote repositories in offline mode.")
+    val repositoryFile = Task.dest / "repository.xml"
+    os.write.over(repositoryFile, requests.get(remotePackagesUrl).bytes, createFolders = true)
+    repositoryFile
   }
 
   private def sha1 = MessageDigest.getInstance("sha1")
@@ -124,7 +132,7 @@ trait AndroidSdkManagerModule extends Module {
   }
 
   // TODO: Replace hardcoded mapping with automated parsing
-  // of [[remoteReposInfo]]
+  // of the remote repository XML
   private def cmdlineToolsShortToLong(versionShort: String): String = {
     versionShort match {
       case "7.0" => "8512546"
@@ -155,7 +163,7 @@ trait AndroidSdkManagerModule extends Module {
   def cmdlineTools(
       sdkPath: Task[os.Path],
       cmdlineToolsVersion: Task[String],
-      remoteReposInfo: Task[PathRef],
+      remotePackagesUrl: String,
       autoAcceptLicenses: Task[Boolean]
   ): Task[CmdlineToolsComponents] = Task.Anon {
     androidSdkManagerWorker().processInFunnel { () =>
@@ -171,7 +179,7 @@ trait AndroidSdkManagerModule extends Module {
           sdkPath(),
           cmdlineToolsVersion(),
           cmdlineToolsVersionShort,
-          remoteReposInfo().path,
+          remotePackagesUrl,
           Task.dest,
           autoAcceptLicenses()
         )
@@ -196,10 +204,10 @@ trait AndroidSdkManagerModule extends Module {
       sdkPath: os.Path,
       millVersionShort: String,
       versionShort: String,
-      remoteReposInfo: os.Path,
+      remotePackagesUrl: String,
       destination: os.Path,
       autoAcceptLicenses: Boolean
-  ) = {
+  )(using TaskCtx) = {
 
     val millCmdlineToolsPath = sdkPath / "cmdline-tools" / millVersionShort
     val millSdkManagerExe = sdkManagerExePath(millCmdlineToolsPath)
@@ -220,7 +228,8 @@ trait AndroidSdkManagerModule extends Module {
         atomicMove = true
       )
     }
-    if (!isLicenseAccepted(sdkPath, remoteReposInfo, s"cmdline-tools;$versionShort")) {
+    val repositoryXml = fetchRepositoryXml(remotePackagesUrl)
+    if (!isLicenseAccepted(sdkPath, repositoryXml, s"cmdline-tools;$versionShort")) {
       if (autoAcceptLicenses) {
         acceptLicenses(millSdkManagerExe)
       } else {
@@ -286,6 +295,46 @@ trait AndroidSdkManagerModule extends Module {
     ) ++ Option.when(installPlatformSources0)(s"sources;${platformsVersion()}")
   }
 
+  /** Installs the given packages that are missing, accepting their licenses if allowed */
+  private def installMissingPackages(
+      sdkPath: os.Path,
+      sdkManagerPath: os.Path,
+      remotePackagesUrl: String,
+      autoAcceptLicenses: Boolean,
+      packages: Seq[String]
+  )(using TaskCtx): Unit = {
+    // sdkmanager executable and state of the installed package is a shared resource, which can be accessed
+    // from the different Android SDK modules.
+    val missingPackages = packages.filter(p => !isPackageInstalled(sdkPath, p))
+    if (missingPackages.nonEmpty)
+      Task.log.info(s"Found ${missingPackages} missing packages...")
+    lazy val repositoryXml = fetchRepositoryXml(remotePackagesUrl)
+    val packagesWithoutLicense = missingPackages
+      .map(p => (p, isLicenseAccepted(sdkPath, repositoryXml, p)))
+      .filter(!_._2)
+    if (packagesWithoutLicense.nonEmpty) {
+      if (autoAcceptLicenses) {
+        acceptLicenses(sdkManagerPath)
+      } else {
+        Task.fail(
+          "Failed to install the following SDK packages, because their respective" +
+            s" licenses are not accepted:\n\n${packagesWithoutLicense.map(_._1).mkString("\n")}" +
+            "\n" + licenseAcceptanceHint(sdkManagerPath)
+        )
+      }
+    }
+
+    if (missingPackages.nonEmpty) {
+      val callResult = androidSdkManagerInstallUnsafe(sdkManagerPath, missingPackages)
+
+      if (callResult.exitCode != 0) {
+        Task.fail(
+          "Failed to install Android SDK components. Check logs for more details."
+        )
+      }
+    }
+  }
+
   /**
    * Installs the necessary Android SDK components listed in [[androidSdkComponentsToInstall]] .
    *
@@ -297,7 +346,7 @@ trait AndroidSdkManagerModule extends Module {
       cmdlineToolsComponents: Task[CmdlineToolsComponents],
       buildToolsVersion: Task[String],
       platformsVersion: Task[String],
-      remoteReposInfo: Task[PathRef],
+      remotePackagesUrl: String,
       autoAcceptLicenses: Task[Boolean],
       installPlatformSources: Task[Boolean]
   ): Task[AndroidSdkComponents] = Task.Anon {
@@ -305,40 +354,13 @@ trait AndroidSdkManagerModule extends Module {
 
       val installPlatformSources0 = installPlatformSources()
 
-      val packages =
+      installMissingPackages(
+        sdkPath(),
+        cmdlineToolsComponents().sdkmanagerExe.path,
+        remotePackagesUrl,
+        autoAcceptLicenses(),
         androidSdkComponentsToInstall(buildToolsVersion, platformsVersion, installPlatformSources)()
-
-      val sdkManagerPath = cmdlineToolsComponents().sdkmanagerExe.path
-
-      // sdkmanager executable and state of the installed package is a shared resource, which can be accessed
-      // from the different Android SDK modules.
-      val missingPackages = packages.filter(p => !isPackageInstalled(sdkPath(), p))
-      if (missingPackages.nonEmpty)
-        Task.log.info(s"Found ${missingPackages} missing packages...")
-      val packagesWithoutLicense = missingPackages
-        .map(p => (p, isLicenseAccepted(sdkPath(), remoteReposInfo().path, p)))
-        .filter(!_._2)
-      if (packagesWithoutLicense.nonEmpty) {
-        if (autoAcceptLicenses()) {
-          acceptLicenses(sdkManagerPath)
-        } else {
-          Task.fail(
-            "Failed to install the following SDK packages, because their respective" +
-              s" licenses are not accepted:\n\n${packagesWithoutLicense.map(_._1).mkString("\n")}" +
-              "\n" + licenseAcceptanceHint(sdkManagerPath)
-          )
-        }
-      }
-
-      if (missingPackages.nonEmpty) {
-        val callResult = androidSdkManagerInstallUnsafe(sdkManagerPath, missingPackages)
-
-        if (callResult.exitCode != 0) {
-          Task.fail(
-            "Failed to install Android SDK components. Check logs for more details."
-          )
-        }
-      }
+      )
 
       val androidJar = toolPathRef(sdkPath() / "platforms" / platformsVersion() / "android.jar")
 

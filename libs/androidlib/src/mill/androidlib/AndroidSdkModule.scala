@@ -119,21 +119,6 @@ trait AndroidSdkModule extends Module {
     }
   }
 
-  def remoteReposInfo: Task[PathRef] = Task.Anon {
-    val repositoryFile = Task.dest / "repository.xml"
-    if (Task.offline) Task.fail("Can't fetch remote repositories in offline mode.")
-    else {
-      // shouldn't be persistent, allow it to be re-downloaded again.
-      // it will be called only if some packages are not installed.
-      os.write.over(
-        repositoryFile,
-        requests.get(remotePackagesUrl).bytes,
-        createFolders = true
-      )
-      PathRef(repositoryFile)
-    }
-  }
-
   /**
    * Installs the necessary Android SDK components such as platform-tools, build-tools, and Android platforms
    * via the [[androidSdkManagerModule]] that handles parallel installations (in Mill's context).
@@ -147,7 +132,7 @@ trait AndroidSdkModule extends Module {
       cmdlineToolsComponents = cmdlineTools,
       buildToolsVersion = buildToolsVersion,
       platformsVersion = platformsVersion,
-      remoteReposInfo = remoteReposInfo,
+      remotePackagesUrl = remotePackagesUrl,
       autoAcceptLicenses = autoAcceptLicenses,
       installPlatformSources = installPlatformSources
     )()
@@ -161,7 +146,7 @@ trait AndroidSdkModule extends Module {
     androidSdkManagerModule().cmdlineTools(
       sdkPath = sdkPath,
       cmdlineToolsVersion = cmdlineToolsVersion,
-      remoteReposInfo = remoteReposInfo,
+      remotePackagesUrl = remotePackagesUrl,
       autoAcceptLicenses = autoAcceptLicenses
     )()
   }
