@@ -1008,6 +1008,7 @@ pages = [{"l":"index.html#","e":false,"i":"","n":"Mill","t":"Mill","d":"","k":"s
 {"l":"mill/api/MappedRootsImpl.html#withMapping-fffffc07","e":false,"i":"","n":"withMapping","t":"withMapping[T](mapping: MappedRoots)(thunk: => T): T","d":"mill.api.MappedRootsImpl","k":"def","x":""},
 {"l":"mill/api/MappedRootsImpl.html#withMapping-fffff9e3","e":false,"i":"","n":"withMapping","t":"withMapping[T](mapping: MappedRoots => MappedRoots)(thunk: => T): T","d":"mill.api.MappedRootsImpl","k":"def","x":""},
 {"l":"mill/api/MappedRootsImpl.html#withMillDefaults-3a4","e":false,"i":"","n":"withMillDefaults","t":"withMillDefaults[T](t: NamedParameterOnlyDummy = ..., outPath: Path, workspacePath: Path = ..., homePath: Path = ...)(thunk: => T): T","d":"mill.api.MappedRootsImpl","k":"def","x":""},
+{"l":"mill/api/MappedRootsImpl$MappedRootOrdering$.html#","e":false,"i":"","n":"MappedRootOrdering","t":"MappedRootOrdering extends Ordering[(key: String, path: Path)]","d":"mill.api.MappedRootsImpl","k":"object","x":""},
 {"l":"mill/api/Module$.html#","e":false,"i":"","n":"Module","t":"Module","d":"mill.api","k":"object","x":""},
 {"l":"mill/api/Module$$BaseClass.html#","e":false,"i":"","n":"BaseClass","t":"BaseClass(implicit outerCtx0: ModuleCtx) extends Cacher","d":"mill.api.Module","k":"class","x":""},
 {"l":"mill/api/Module$$BaseClass.html#moduleCtx-0","e":false,"i":"","n":"moduleCtx","t":"moduleCtx: ModuleCtx","d":"mill.api.Module.BaseClass","k":"def","x":""},
