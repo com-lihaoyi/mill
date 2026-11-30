@@ -159,7 +159,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
     androidPackagedDeps()
       .filter(ref =>
         ref.path.ext == "jar" &&
-          ref != androidSdkModule().androidJarPath()
+          ref != androidPlatform().androidJar
       )
       .flatMap(ref => {
         val dest = Task.dest / ref.path.baseName
@@ -605,7 +605,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
   def androidVirtualDevice: T[AndroidVirtualDevice] = Task {
     AndroidVirtualDevice(
       deviceId = "medium_phone",
-      apiVersion = androidSdkModule().platformsVersion(),
+      apiVersion = androidPlatformsVersion(),
       architecture = androidVirtualDeviceArchitecture(),
       systemImageSource = "google_apis_playstore"
     )
@@ -995,7 +995,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
       val appCompiledFiles = appCompiledPathRefs.map(_.path.toString())
 
       val libsJarPathRefs = androidPackagedDeps()
-        .filter(_ != androidSdkModule().androidJarPath())
+        .filter(_ != androidPlatform().androidJar)
 
       val libsJarFiles = libsJarPathRefs.map(_.path.toString())
 
@@ -1011,7 +1011,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
         "--output",
         outPath.toString(),
         "--lib",
-        androidSdkModule().androidJarPath().path.toString(),
+        androidPlatform().androidJar.path.toString(),
         "--min-api",
         androidMinSdk().toString,
         "--main-dex-rules",

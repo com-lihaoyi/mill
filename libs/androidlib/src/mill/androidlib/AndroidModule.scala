@@ -116,6 +116,20 @@ trait AndroidModule extends JavaModule { outer =>
   def androidTargetSdk: T[Int] = androidCompileSdk
 
   /**
+   * Specifies the Android platform version (e.g., `android-37.0`).
+   * Defaults to [[androidCompileSdk]].
+   */
+  def androidPlatformsVersion: T[String] = Task {
+    val apiLevel = androidCompileSdk()
+    if (apiLevel <= 36) s"android-$apiLevel" else s"android-$apiLevel.0"
+  }
+
+  /** Installs the [[androidPlatformsVersion]] platform */
+  def androidPlatform: T[AndroidPlatformComponents] = Task {
+    androidSdkModule().installAndroidPlatform(androidPlatformsVersion)()
+  }
+
+  /**
    * The version name of the application. Default is "1.0".
    *
    * See [[https://developer.android.com/studio/publish/versioning]] for more details.
@@ -318,7 +332,7 @@ trait AndroidModule extends JavaModule { outer =>
    * Adds the Android SDK JAR file to the classpath during the compilation process.
    */
   override def unmanagedClasspath: T[Seq[PathRef]] = Task {
-    Seq(androidSdkModule().androidJarPath())
+    Seq(androidPlatform().androidJar)
   }
 
   /**
@@ -824,7 +838,7 @@ trait AndroidModule extends JavaModule { outer =>
 
     val linkArgs = Seq(
       "-I",
-      androidSdkModule().androidJarPath().path.toString,
+      androidPlatform().androidJar.path.toString,
       "--manifest",
       androidMergedManifest().path.toString,
       "--custom-package",
@@ -927,13 +941,13 @@ trait AndroidModule extends JavaModule { outer =>
 
   def androidPackagedDeps: T[Seq[PathRef]] = Task {
     (androidResolvedRunMvnDeps() ++ androidRepackagedDeps())
-      .filter(_ != androidSdkModule().androidJarPath())
+      .filter(_ != androidPlatform().androidJar)
       .filter(_.path.ext == "jar")
   }
 
   /** Additional library classes provided */
   def libraryClassesPaths: T[Seq[PathRef]] = Task {
-    androidSdkModule().androidLibsClasspaths()
+    androidPlatform().libs
   }
 
   /** Optional baseline profile for ART rewriting */

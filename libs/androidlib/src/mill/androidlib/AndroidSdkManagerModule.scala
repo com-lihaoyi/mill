@@ -282,17 +282,12 @@ trait AndroidSdkManagerModule extends Module {
    * to prepare this local environment for Android development with mill
    */
   protected def androidSdkComponentsToInstall(
-      buildToolsVersion: Task[String],
-      platformsVersion: Task[String],
-      installPlatformSources: Task[Boolean]
+      buildToolsVersion: Task[String]
   ): Task[Seq[String]] = Task.Anon {
-    val installPlatformSources0 = installPlatformSources()
-
     Seq(
       "platform-tools", // adb
-      s"build-tools;${buildToolsVersion()}",
-      s"platforms;${platformsVersion()}"
-    ) ++ Option.when(installPlatformSources0)(s"sources;${platformsVersion()}")
+      s"build-tools;${buildToolsVersion()}"
+    )
   }
 
   /** Installs the given packages that are missing, accepting their licenses if allowed */
@@ -345,13 +340,43 @@ trait AndroidSdkManagerModule extends Module {
       sdkPath: Task[os.Path],
       cmdlineToolsComponents: Task[CmdlineToolsComponents],
       buildToolsVersion: Task[String],
+      remotePackagesUrl: String,
+      autoAcceptLicenses: Task[Boolean]
+  ): Task[AndroidSdkComponents] = Task.Anon {
+    androidSdkManagerWorker().processInFunnel { () =>
+      installMissingPackages(
+        sdkPath(),
+        cmdlineToolsComponents().sdkmanagerExe.path,
+        remotePackagesUrl,
+        autoAcceptLicenses(),
+        androidSdkComponentsToInstall(buildToolsVersion)()
+      )
+
+      val buildToolsPath = sdkPath() / "build-tools" / buildToolsVersion()
+
+      AndroidSdkComponents(
+        sdkPath = sdkPath(),
+        buildToolsPath = buildToolsPath,
+        d8Exe = toolPathRef(buildToolsPath / "d8"),
+        aapt2Exe = toolPathRef(buildToolsPath / "aapt2"),
+        zipalignExe = toolPathRef(buildToolsPath / "zipalign"),
+        apksignerExe = toolPathRef(buildToolsPath / "apksigner"),
+        adbExe = toolPathRef(sdkPath() / "platform-tools/adb"),
+        proguardPath = sdkPath() / "tools/proguard"
+      )
+    }
+  }
+
+  /** Installs the given Android platform, and its sources if requested */
+  def installAndroidPlatform(
+      sdkPath: Task[os.Path],
+      cmdlineToolsComponents: Task[CmdlineToolsComponents],
       platformsVersion: Task[String],
       remotePackagesUrl: String,
       autoAcceptLicenses: Task[Boolean],
       installPlatformSources: Task[Boolean]
-  ): Task[AndroidSdkComponents] = Task.Anon {
+  ): Task[AndroidPlatformComponents] = Task.Anon {
     androidSdkManagerWorker().processInFunnel { () =>
-
       val installPlatformSources0 = installPlatformSources()
 
       installMissingPackages(
@@ -359,16 +384,18 @@ trait AndroidSdkManagerModule extends Module {
         cmdlineToolsComponents().sdkmanagerExe.path,
         remotePackagesUrl,
         autoAcceptLicenses(),
-        androidSdkComponentsToInstall(buildToolsVersion, platformsVersion, installPlatformSources)()
+        Seq(s"platforms;${platformsVersion()}") ++
+          Option.when(installPlatformSources0)(s"sources;${platformsVersion()}")
       )
 
-      val androidJar = toolPathRef(sdkPath() / "platforms" / platformsVersion() / "android.jar")
+      val platformPath = sdkPath() / "platforms" / platformsVersion()
+      val androidJar = toolPathRef(platformPath / "android.jar")
 
       if (installPlatformSources0) {
         // If not done before, try to create a sources jar next to the android.jar,
         // since current GenIdeaImpl searches for sources in the same directory as the classes jar.
         val sourcesDir = sdkPath() / "sources" / platformsVersion()
-        val targetSourcesJar = sdkPath() / "platforms" / platformsVersion() / "android-sources.jar"
+        val targetSourcesJar = platformPath / "android-sources.jar"
         if (os.exists(sourcesDir) && !os.exists(targetSourcesJar))
           os.zip(
             targetSourcesJar,
@@ -384,22 +411,11 @@ trait AndroidSdkManagerModule extends Module {
         os.sub / "optional" / "android.test.base.jar",
         os.sub / "optional" / "android.test.runner.jar"
       )
-        .map(p => sdkPath() / "platforms" / platformsVersion() / p)
-        .map(p => PathRef(p).withRevalidateOnce)
+        .map(p => PathRef(platformPath / p).withRevalidateOnce)
 
-      val buildToolsPath = sdkPath() / "build-tools" / buildToolsVersion()
-
-      AndroidSdkComponents(
-        sdkPath = sdkPath(),
+      AndroidPlatformComponents(
         androidJar = androidJar,
-        libs = Seq(androidJar) ++ libs,
-        buildToolsPath = buildToolsPath,
-        d8Exe = toolPathRef(buildToolsPath / "d8"),
-        aapt2Exe = toolPathRef(buildToolsPath / "aapt2"),
-        zipalignExe = toolPathRef(buildToolsPath / "zipalign"),
-        apksignerExe = toolPathRef(buildToolsPath / "apksigner"),
-        adbExe = toolPathRef(sdkPath() / "platform-tools/adb"),
-        proguardPath = sdkPath() / "tools/proguard"
+        libs = Seq(androidJar) ++ libs
       )
     }
   }
@@ -539,8 +555,6 @@ case class CmdlineToolsComponents(
 
 case class AndroidSdkComponents(
     sdkPath: os.Path,
-    androidJar: PathRef,
-    libs: Seq[PathRef],
     buildToolsPath: os.Path,
     d8Exe: PathRef,
     aapt2Exe: PathRef,
@@ -548,6 +562,11 @@ case class AndroidSdkComponents(
     apksignerExe: PathRef,
     adbExe: PathRef,
     proguardPath: os.Path
+) derives ReadWriter
+
+case class AndroidPlatformComponents(
+    androidJar: PathRef,
+    libs: Seq[PathRef]
 ) derives ReadWriter
 
 case class AndroidNdkComponents(
