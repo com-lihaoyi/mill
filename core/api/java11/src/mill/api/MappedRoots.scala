@@ -2,6 +2,7 @@ package mill.api
 
 import mill.api.internal.NamedParameterOnlyDummy
 import mill.constants.PathVars
+import os.Path
 
 import scala.annotation.unused
 import scala.util.DynamicVariable
@@ -25,10 +26,10 @@ trait MappedRootsImpl {
       homePath: os.Path = os.home
   )(thunk: => T): T = withMapping(
     Seq(
-      ("MILL_OUT", outPath),
-      ("WORKSPACE", workspacePath),
+      (PathVars.MILL_OUT, outPath),
+      (PathVars.WORKSPACE, workspacePath),
       // TODO: add coursier here
-      ("HOME", homePath)
+      (PathVars.HOME, homePath)
     )
   )(thunk)
 
@@ -43,6 +44,9 @@ trait MappedRootsImpl {
     val newMapping = mapping(rootMapping.value)
     val changed = rootMapping.value != newMapping
     if (changed) {
+      // TODO: check for a stable ordering, sub-paths first
+      // Since non-unique paths are allowed (e.g. WORKSPACE == HOME), we should de-prioritize HOME
+
       var seenKeys = Set[String]()
       var seenPaths = Set[os.Path]()
       newMapping.foreach { case m =>
@@ -52,14 +56,15 @@ trait MappedRootsImpl {
           !seenKeys.contains(m.key),
           s"Key must be unique, but '${m.key}' was given multiple times."
         )
-        require(
+        // HOME is a special case
+        if (m.key != PathVars.HOME) require(
           !seenPaths.contains(m.path),
           s"Paths must be unique, but '${m.path}' was given multiple times."
         )
         seenKeys += m.key
         seenPaths += m.path
       }
-      try rootMapping.withValue(newMapping) {
+      try rootMapping.withValue(newMapping.sorted(using MappedRootOrdering)) {
           logMapping()
           thunk
         }
@@ -94,6 +99,7 @@ trait MappedRootsImpl {
 
   /**
    * Use this to assert at runtime, that a root path with the given `key` is defined.
+   *
    * @throws NoSuchElementException when no path was mapped under the given `key`.
    */
   def requireMappedPaths(key: String*): Unit = {
@@ -103,6 +109,24 @@ trait MappedRootsImpl {
     } {
       if (!map.contains(singleKey))
         throw new NoSuchElementException(s"No root path mapping defined for '${key}'")
+    }
+  }
+
+  object MappedRootOrdering extends Ordering[(key: String, path: os.Path)] {
+    override def compare(x: (key: String, path: Path), y: (key: String, path: Path)): Int = {
+      val xx = x.path.segments.toSeq
+      val yy = y.path.segments.toSeq
+
+      if (xx == yy) {
+        // Since HOME can be the same as some other path, we prefer the other mapping
+        if (x.key != y.key && x.key == PathVars.HOME) 1
+        else if (x.key != y.key && y.key == PathVars.HOME) -1
+        else 0
+      }
+      // Prefer the more concrete mapping
+      else if (xx.startsWith(yy)) -1
+      else if (yy.startsWith(xx)) 1
+      else 0
     }
   }
 
