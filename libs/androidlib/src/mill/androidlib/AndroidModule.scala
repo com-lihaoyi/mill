@@ -343,10 +343,20 @@ trait AndroidModule extends JavaModule { outer =>
     super.compileClasspath()
   }
 
+  /** The `android.jar`s of module dependencies that differ from this module's */
+  private def androidModuleDepsPlatformJars: T[Seq[PathRef]] = Task {
+    Task.traverse((transitiveModuleCompileModuleDeps ++ transitiveModuleRunModuleDeps).distinct) {
+      case m: AndroidModule =>
+        Task.Anon(Seq(m.androidPlatform().androidJar))
+      case _ =>
+        Task.Anon(Seq.empty[PathRef])
+    }().flatten.filter(_ != androidPlatform().androidJar)
+  }
+
   private def androidDepsClasspath: T[Seq[PathRef]] = Task {
-    (androidOriginalCompileClasspath().filter(_.path.ext != "aar") ++ androidResolvedMvnDeps()).map(
-      _.path
-    ).distinct.map(PathRef(_))
+    (androidOriginalCompileClasspath().filter(_.path.ext != "aar") ++ androidResolvedMvnDeps())
+      .filterNot(androidModuleDepsPlatformJars().contains)
+      .map(_.path).distinct.map(PathRef(_))
   }
 
   /**
@@ -374,9 +384,9 @@ trait AndroidModule extends JavaModule { outer =>
    * @return
    */
   override def runClasspath: T[Seq[PathRef]] = Task {
-    (super.runClasspath().filter(_.path.ext != "aar") ++ androidResolvedRunMvnDeps()).map(
-      _.path
-    ).distinct.map(PathRef(_))
+    (super.runClasspath().filter(_.path.ext != "aar") ++ androidResolvedRunMvnDeps())
+      .filterNot(androidModuleDepsPlatformJars().contains)
+      .map(_.path).distinct.map(PathRef(_))
   }
 
   /**
