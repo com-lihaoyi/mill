@@ -1,5 +1,6 @@
 package mill.javalib.zinc
 
+import mill.api.MappedRoots
 import sbt.internal.inc.{Analysis, CompileOutput, LastModified, Relations}
 import sbt.internal.inc.consistent.ConsistentFileAnalysisStore
 import utest.*
@@ -9,7 +10,7 @@ import xsbti.compile.{AnalysisContents, CompileOrder, FileHash, MiniOptions, Min
 
 object ZincRootMappersTests extends TestSuite {
   def mappers(roots: (String, os.Path)*) = {
-    val rootPaths = roots.map(_ -> _.toString)
+    val rootPaths = roots.sorted(using MappedRoots.MappedRootOrdering).map(_ -> _.toString)
     ZincRootMappers(rootPaths, ZincWorker.fileConverter(rootPaths))
   }
 
@@ -27,7 +28,12 @@ object ZincRootMappersTests extends TestSuite {
       // Plain strings, so this runs the same on every OS. Least specific first: the most
       // specific root wins whatever the order
       val codec = ZincRootMappers.Codec(
-        Seq("HOME" -> "/home/u", "WORKSPACE" -> "/home/u/ws", "MILL_OUT" -> "/home/u/ws/out")
+        Seq(
+          "MILL_OUT" -> "/home/u/ws/out",
+          "WORKSPACE" -> "/home/u/ws",
+          "COURSIER" -> "/home/u/.cache/coursier/v1",
+          "HOME" -> "/home/u"
+        )
       )
       for (
         (in, out) <- Seq(
@@ -89,7 +95,13 @@ object ZincRootMappersTests extends TestSuite {
       val file = ws / "zinc"
       store(file, ReadWriteMappers.getEmptyMappers).set(contents(analysis))
       // Least specific first, unlike `MappedRoots`: the file converter sorts them too
-      val relations = store(file, mappers("WORKSPACE" -> ws, "MILL_OUT" -> ws / "out")).get().get()
+      val relations = store(
+        file,
+        mappers(
+          "WORKSPACE" -> ws,
+          "MILL_OUT" -> ws / "out"
+        )
+      ).get().get()
         .getAnalysis.asInstanceOf[Analysis].relations
       assert(relations.allSources.map(_.id) == Set("${WORKSPACE}/foo/src/A.java"))
       assert(relations.allProducts.map(_.id) == Set("${MILL_OUT}/foo/A.class"))
