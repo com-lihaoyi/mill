@@ -2,7 +2,6 @@ package mill.api
 
 import mill.api.internal.NamedParameterOnlyDummy
 import mill.constants.PathVars
-import os.Path
 
 import scala.annotation.unused
 import scala.util.DynamicVariable
@@ -113,7 +112,7 @@ trait MappedRootsImpl {
   }
 
   object MappedRootOrdering extends Ordering[(key: String, path: os.Path)] {
-    override def compare(x: (key: String, path: Path), y: (key: String, path: Path)): Int = {
+    override def compare(x: (key: String, path: os.Path), y: (key: String, path: os.Path)): Int = {
       val xx = x.path.segments.toSeq
       val yy = y.path.segments.toSeq
 
