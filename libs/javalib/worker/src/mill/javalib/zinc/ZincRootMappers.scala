@@ -27,9 +27,11 @@ private[zinc] object ZincRootMappers {
       new ReadWriteMappers(readMapper(codec, converter), writeMapper(codec))
     }
 
-  private[zinc] final case class Codec(roots0: Seq[(String, String)]) {
-    // Most specific first
-    private val roots = roots0.sortBy { case (_, root) => -root.length }
+  /**
+   * @param roots the mapped roots, most specific roots need to come first, which is already the case if these
+   *              roots come from [[mill.api.MappedRoots#get]]
+   */
+  private[zinc] final case class Codec(roots: Seq[(String, String)]) {
 
     // A root matches only as a whole path, between the string's ends, separators or delimiters
     // used in options (`:`, `;`, `,`, `=`, quotes, space): `/a/ws` matches neither `/a/ws2` nor

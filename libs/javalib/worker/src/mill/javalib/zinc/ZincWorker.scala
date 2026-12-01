@@ -768,8 +768,9 @@ object ZincWorker {
    */
   private[zinc] def fileConverter(rootPaths: Seq[(String, String)]): MappedFileConverter =
     MappedFileConverter(
-      // Zinc maps a path with the first root it is under, so the most specific comes first
-      ListMap.from(rootPaths.sortBy(-_._2.length).map((key, root) => key -> Paths.get(root))),
+      // Zinc maps a path with the first root it is under, so the most specific must come first
+      // This matched the logic of [[mill.api.MappedRoots#MappedRootsOrdering]].
+      ListMap.from(rootPaths.map((key, root) => key -> Paths.get(root))),
       allowMachinePath = true
     )
 
