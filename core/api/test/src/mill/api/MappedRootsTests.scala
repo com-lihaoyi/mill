@@ -114,12 +114,12 @@ object MappedRootsTests extends TestSuite {
           // sort is stable
           Seq("A" -> tmp, "B" -> tmp).sorted(using MR.MappedRootOrdering) ==
             Seq("A" -> tmp, "B" -> tmp)
-          // But HOME is special cases
+          // But HOME is special cased
           Seq("HOME" -> tmp, "A" -> tmp, "B" -> tmp).sorted(using MR.MappedRootOrdering) ==
             Seq("A" -> tmp, "B" -> tmp, "HOME" -> tmp)
         }
       }
-      test("normal-all-in-home") {
+      test("project-inside-home") {
         withTmpDir { tmp =>
           val mapping = Seq(
             "HOME" -> tmp,
@@ -136,23 +136,39 @@ object MappedRootsTests extends TestSuite {
           assert(mapping.sorted(using MR.MappedRootOrdering) == expected)
         }
       }
-      test("normal-project-outside-home") {
+      test("project-same-as-home") {
         withTmpDir { tmp =>
-          withTmpDir { home =>
-            val mapping = Seq(
-              "HOME" -> home,
-              "COURSIER" -> home / ".cache/coursier",
-              "WORKSPACE" -> tmp / "work",
-              "MILL_OUT" -> tmp / "work/out"
-            )
-            val expected = Seq(
-              "COURSIER" -> home / ".cache/coursier",
-              "HOME" -> home,
-              "MILL_OUT" -> tmp / "work/out",
-              "WORKSPACE" -> tmp / "work"
-            )
-            assert(mapping.sorted(using MR.MappedRootOrdering) == expected)
-          }
+          val mapping = Seq(
+            "HOME" -> tmp,
+            "COURSIER" -> tmp / ".cache/coursier",
+            "WORKSPACE" -> tmp,
+            "MILL_OUT" -> tmp / "out"
+          )
+          val expected = Seq(
+            "COURSIER" -> tmp / ".cache/coursier",
+            "MILL_OUT" -> tmp / "out",
+            "WORKSPACE" -> tmp,
+            "HOME" -> tmp
+          )
+          assert(mapping.sorted(using MR.MappedRootOrdering) == expected)
+        }
+      }
+      test("project-outside-home") {
+        withTmpDir { tmp =>
+          val home = tmp / "home"
+          val mapping = Seq(
+            "HOME" -> home,
+            "COURSIER" -> home / ".cache/coursier",
+            "WORKSPACE" -> tmp / "work",
+            "MILL_OUT" -> tmp / "work/out"
+          )
+          val expected = Seq(
+            "COURSIER" -> home / ".cache/coursier",
+            "HOME" -> home,
+            "MILL_OUT" -> tmp / "work/out",
+            "WORKSPACE" -> tmp / "work"
+          )
+          assert(mapping.sorted(using MR.MappedRootOrdering) == expected)
         }
       }
     }
