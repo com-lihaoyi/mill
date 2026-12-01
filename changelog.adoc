@@ -15,6 +15,26 @@ _The changelog below is for tagged, stable releases. For unstable releases,
 see the list at https://repo1.maven.org/maven2/com/lihaoyi/mill-dist_
 
 
+[#1-4-1]
+=== 1.4.1
+:version: 1.4.1
+:milestone-name: 1.4.1
+:milestone: 161
+:prev-version: 1.4.0
+_2026-12-02_
+
+__Changes since Mill {prev-version}:__
+
+* Fix running Mill from the $HOME path ({link-pr}/8013[8013])
+* Add `COURSIER` cache directory as a dedicated mapped root paths ({link-pr}/8015[8015])
+* Update docs, MiMa baseline, website generator, rebootstrap on Mill 1.4.0 ({link-pr}/7999[7999])
+* Add Vaadin examples for Kotlin, Scala and Groovy ({link-pr}/7935[7935])
+* Send a Mill User-Agent when the bootstrap scripts download Mill ({link-pr}/8000[8000])
+* Support Custom Formatters With Spotless ({link-pr}/8007[8007])
+* Android: fix `platformsVersion` for API levels above 36 ({link-pr}/7991[7991])
+* Update zinc to 2.1.1 ({link-pr}/8012[8012])
+
+
 [#1-4-0]
 === 1.4.0
 :version: 1.4.0
