@@ -2,7 +2,7 @@ package mill.constants;
 
 /**
  * Central place containing all the path variables that Mill uses in <code>PathRef</code> or <code>os.Path</code>.
- * @see mill.api.MappedRoots
+ * See also <code>mill.api.MappedRoots</code>
  */
 public interface PathVars {
 
