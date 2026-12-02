@@ -6,9 +6,9 @@ package mill.javalib.publish
  * @param browsableRepository: a publicly browsable repository
  *        (example: https://github.com/lihaoyi/mill)
  * @param connection: read-only connection to repository
- *        (example: scm:git:git://github.com/lihaoyi/mill.git)
+ *        (example: scm:git:https://github.com/lihaoyi/mill.git)
  * @param developerConnection: read-write connection to repository
- *        (example: scm:git:git@github.com:lihaoyi/mill.git)
+ *        (example: scm:git:ssh://git@github.com/lihaoyi/mill.git)
  * @param tag: tag that was created for this release. This is useful for
  *        git and mercurial since it's not possible to include the tag in
  *        the connection url.
@@ -22,24 +22,31 @@ case class VersionControl(
 )
 
 object VersionControl {
+
+  /**
+   * Connections over HTTPS (read-only) and SSH (read-write), the protocols
+   * GitHub serves: it dropped the unauthenticated `git://` protocol.
+   */
   def github(owner: String, repo: String, tag: Option[String] = None): VersionControl =
     VersionControl(
       browsableRepository = Some(s"https://github.com/$owner/$repo"),
-      connection = Some(VersionControlConnection.gitGit("github.com", s"$owner/$repo.git")),
+      connection = Some(VersionControlConnection.gitHttps("github.com", s"$owner/$repo.git")),
       developerConnection = Some(VersionControlConnection.gitSsh(
         "github.com",
-        s":$owner/$repo.git",
+        s"$owner/$repo.git",
         username = Some("git")
       )),
       tag = tag
     )
+
+  /** Same as [[github]], for gitlab.com */
   def gitlab(owner: String, repo: String, tag: Option[String] = None): VersionControl =
     VersionControl(
       browsableRepository = Some(s"https://gitlab.com/$owner/$repo"),
-      connection = Some(VersionControlConnection.gitGit("gitlab.com", s"$owner/$repo.git")),
+      connection = Some(VersionControlConnection.gitHttps("gitlab.com", s"$owner/$repo.git")),
       developerConnection = Some(VersionControlConnection.gitSsh(
         "gitlab.com",
-        s":$owner/$repo.git",
+        s"$owner/$repo.git",
         username = Some("git")
       )),
       tag = tag
