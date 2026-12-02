@@ -142,10 +142,6 @@ jobs:
           # on the opposite version on Windows below, so we get decent coverage of
           # each test on each Java version and each operating system
           # We also try to group tests together to manually balance out the runtimes of each jobs
-
-          - name: "Publishable Artifacts"
-            millargs: "__.publishArtifacts"
-
           - millargs: "'{contrib,core,testkit,runner,dist.scripts}.__.test'"
 
           - millargs: "'libs.scalalib.__.test'"
@@ -267,3 +263,11 @@ jobs:
       buildcmd: |
         set -eux
         ./mill __.mimaReportBinaryIssues
+  check-publish:
+    needs: build-linux
+    uses: ./.github/workflows/post-build-raw.yml
+    with:
+      java-version: '25'
+      buildcmd: |
+        set -eux
+        ./mill __.publishArtifacts
