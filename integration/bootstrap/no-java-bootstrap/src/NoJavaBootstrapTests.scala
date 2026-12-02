@@ -16,7 +16,7 @@ object NoJavaBootstrapTests extends UtestIntegrationTestSuite {
   // In PRs bumping the index version, the JVM version might differ from the
   // one of the Mill process running the tests
   private lazy val expectedJavaVersion = {
-    val cache = FileCache()
+    val cache = FileCache().withUserAgent(mill.util.CoursierConfig.defaultUserAgent())
     val index = JvmIndex.load(
       cache = cache,
       repositories = Resolve.defaultRepositories,

@@ -75,16 +75,32 @@ object CoursierConfig {
     )
 
   /**
+   * The `User-Agent` Mill sends with requests that don't go through coursier
+   * (e.g. Maven Resolver, `requests`): Mill's own one without the coursier token
+   * (see [[millUserAgent]]), unless overridden with the `coursier.http.agent` Java property,
+   * so that a single override applies to every request Mill makes.
+   */
+  private[mill] def defaultMillUserAgent(props: Map[String, String] = sys.props.toMap): String =
+    props.getOrElse(userAgentProperty, millUserAgent(BuildInfo.millVersion))
+
+  /**
    * A Mill-specific `User-Agent`, as Maven Central asks tools to send, e.g.
    * `Mill/1.3 (https://github.com/com-lihaoyi/mill) Coursier/2.1`
    */
-  private[mill] def userAgent(millVersion: String, coursierVersion: String): String = {
-    def versionSuffix(version: String): String =
-      Try(Version.parse(version)) match {
-        case Success(v) => s"/${v.major}${v.minor.fold("")("." + _)}"
-        case _ => ""
-      }
-    s"Mill${versionSuffix(millVersion)} (${BuildInfo.millProjectUrl}) " +
-      s"Coursier${versionSuffix(coursierVersion)}"
-  }
+  private[mill] def userAgent(millVersion: String, coursierVersion: String): String =
+    s"${millUserAgent(millVersion)} Coursier${versionSuffix(coursierVersion)}"
+
+  /**
+   * A Mill-specific `User-Agent` for requests that don't go through coursier, e.g.
+   * `Mill/1.3 (https://github.com/com-lihaoyi/mill)`, i.e. [[userAgent]] without the
+   * `Coursier/<version>` token.
+   */
+  private[mill] def millUserAgent(millVersion: String): String =
+    s"Mill${versionSuffix(millVersion)} (${BuildInfo.millProjectUrl})"
+
+  private def versionSuffix(version: String): String =
+    Try(Version.parse(version)) match {
+      case Success(v) => s"/${v.major}${v.minor.fold("")("." + _)}"
+      case _ => ""
+    }
 }

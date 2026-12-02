@@ -12,11 +12,13 @@ import mill.javalib.dependency.versions.Version
 private[dependency] final case class MavenMetadataLoader(
     mavenRepo: MavenRepository,
     offline: Boolean,
-    clock: Clock
+    clock: Clock,
+    userAgent: Option[String]
 ) extends MetadataLoader {
 
   private val cache = coursier.cache.FileCache[Task]()
     .withClock(clock)
+    .withUserAgent(userAgent)
     .pipe { cache =>
       if (offline) cache.withCachePolicies(Seq(LocalOnly))
       else cache

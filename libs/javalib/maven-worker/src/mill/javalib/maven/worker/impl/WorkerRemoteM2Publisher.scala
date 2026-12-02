@@ -1,7 +1,11 @@
 package mill.javalib.maven.worker.impl
 
 import mill.javalib.MavenWorkerSupport.RemoteM2Publisher
-import org.eclipse.aether.{DefaultRepositorySystemSession, RepositorySystem}
+import org.eclipse.aether.{
+  ConfigurationProperties,
+  DefaultRepositorySystemSession,
+  RepositorySystem
+}
 import org.eclipse.aether.artifact.{DefaultArtifact, Artifact as M2Artifact}
 import org.eclipse.aether.deployment.{DeployRequest, DeployResult}
 import org.eclipse.aether.repository.{LocalRepository, RemoteRepository}
@@ -70,6 +74,7 @@ object WorkerRemoteM2Publisher {
       val localRepository = LocalRepository(workspace.toNIO)
       val localRepositoryManager = system.newLocalRepositoryManager(session, localRepository)
       session.setLocalRepositoryManager(localRepositoryManager)
+      configureUserAgent(session)
 
       val deployRequest = DeployRequest()
       artifacts.iterator.foreach(deployRequest.addArtifact)
@@ -77,6 +82,21 @@ object WorkerRemoteM2Publisher {
       run(system, session, deployRequest)
     }.get
   }
+
+  /**
+   * Makes Maven Resolver identify as Mill rather than as `Aether`, as Sonatype asks tools to:
+   * https://central.sonatype.org/faq/429-tooling-provider/
+   */
+  private[worker] def configureUserAgent(session: DefaultRepositorySystemSession): Unit = {
+    val userAgent = mill.util.CoursierConfig.defaultMillUserAgent()
+    // The HTTP transport reads this key since Maven Resolver 2.0 ...
+    session.setConfigProperty(ConfigurationProperties.USER_AGENT, userAgent)
+    // ... and the one below before, so set both, in case an older transport gets used
+    session.setConfigProperty(legacyUserAgentProperty, userAgent)
+  }
+
+  /** The user agent key of Maven Resolver 1.x, `ConfigurationProperties.USER_AGENT` back then */
+  private[worker] val legacyUserAgentProperty = "aether.connector.userAgent"
 
   def asM2Artifact(artifact: RemoteM2Publisher.M2Artifact): DefaultArtifact =
     artifact match {

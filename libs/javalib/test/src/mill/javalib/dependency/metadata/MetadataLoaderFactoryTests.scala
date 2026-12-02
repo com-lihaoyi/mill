@@ -40,7 +40,17 @@ object MetadataLoaderFactoryTests extends TestSuite {
     test("mavenRepository") {
       val mavenRepo = MavenRepository("https://repo1.maven.org/maven2")
       assertMatch(MetadataLoaderFactory(mavenRepo)) {
-        case Some(MavenMetadataLoader(`mavenRepo`, false, _)) =>
+        case Some(MavenMetadataLoader(`mavenRepo`, false, _, _)) =>
+      }
+    }
+    test("mavenRepositoryUserAgent") {
+      val mavenRepo = MavenRepository("https://repo1.maven.org/maven2")
+      assertMatch(MetadataLoaderFactory(mavenRepo)) {
+        case Some(loader: MavenMetadataLoader)
+            if loader.userAgent == Some(mill.util.CoursierConfig.defaultUserAgent()) =>
+      }
+      assertMatch(MetadataLoaderFactory(mavenRepo, userAgent = Some("Custom/1.0"))) {
+        case Some(loader: MavenMetadataLoader) if loader.userAgent == Some("Custom/1.0") =>
       }
     }
     test("ivyRepository") {

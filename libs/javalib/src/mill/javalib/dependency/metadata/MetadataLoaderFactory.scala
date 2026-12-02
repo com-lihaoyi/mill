@@ -9,9 +9,11 @@ private[dependency] object MetadataLoaderFactory {
   def apply(
       repo: Repository,
       offline: Boolean = false,
-      clock: Clock = Clock.systemDefaultZone()
+      clock: Clock = Clock.systemDefaultZone(),
+      userAgent: Option[String] = Some(mill.util.CoursierConfig.defaultUserAgent())
   ): Option[MetadataLoader] = repo match {
-    case mavenRepo: MavenRepository => Some(MavenMetadataLoader(mavenRepo, offline, clock))
+    case mavenRepo: MavenRepository =>
+      Some(MavenMetadataLoader(mavenRepo, offline, clock, userAgent))
     case _ => None
   }
 }
