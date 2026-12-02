@@ -25,8 +25,8 @@ object Settings {
     // can't build, as it requires Mill 2.0.0-M2 features, due to early bootstrapping
     // "2.0.0-M2",
     "1.3.1",
-    // this is a branch - due to javadoc issues in the 1.4.0 tag
-    "release-1.4.0:1.4.0"
+    // this is a branch - due to javadoc issues in the 1.4.1 tag
+    "release-1.4.1:1.4.1"
   )
   val mimaBaseVersions: Seq[String] = Seq(
     "1.0.0",
