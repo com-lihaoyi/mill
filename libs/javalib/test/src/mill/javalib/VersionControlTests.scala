@@ -15,9 +15,20 @@ object VersionControlTests extends TestSuite {
         github("lihaoyi", "mill") ==
           VersionControl(
             browsableRepository = Some("https://github.com/lihaoyi/mill"),
-            connection = Some("scm:git:git://github.com/lihaoyi/mill.git"),
-            developerConnection = Some("scm:git:ssh://git@github.com:lihaoyi/mill.git"),
+            connection = Some("scm:git:https://github.com/lihaoyi/mill.git"),
+            developerConnection = Some("scm:git:ssh://git@github.com/lihaoyi/mill.git"),
             tag = None
+          )
+      )
+    }
+    test("gitlab") {
+      assert(
+        gitlab("lihaoyi", "mill", tag = Some("v1.0.0")) ==
+          VersionControl(
+            browsableRepository = Some("https://gitlab.com/lihaoyi/mill"),
+            connection = Some("scm:git:https://gitlab.com/lihaoyi/mill.git"),
+            developerConnection = Some("scm:git:ssh://git@gitlab.com/lihaoyi/mill.git"),
+            tag = Some("v1.0.0")
           )
       )
     }
