@@ -54,7 +54,7 @@ object ScalaNightlyModuleTests extends TestSuite {
     var prefix = ""
 
     object foo extends ScalaNightlyModule {
-      override def scalaNightlyVersions = Task.Input { versions }
+      override def availableScalaNightlyVersions = Task.Input { versions }
       override def scalaNightlyVersionPrefix = Task.Input { prefix }
     }
 

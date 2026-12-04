@@ -1,7 +1,6 @@
 package mill.scalalib
 
 import mill.*
-import mill.api.Result
 import mill.util.{Jvm, Version}
 
 /**
@@ -37,7 +36,7 @@ trait ScalaNightlyModule extends ScalaModule {
    * versions is cached by coursier (see `COURSIER_TTL`, 24 hours by default),
    * and only the cached metadata is used when running with `--offline`.
    */
-  def scalaNightlyVersions: T[Seq[String]] = Task.Uncached {
+  def availableScalaNightlyVersions: T[Seq[String]] = Task.Uncached {
     val result = Jvm.versions(
       repositories = repositoriesTask(),
       module = coursier.Module(
@@ -49,33 +48,33 @@ trait ScalaNightlyModule extends ScalaModule {
       config = coursierConfigModule().coursierConfig()
     )
     val nightlies = result.versions.available.filter(ScalaNightlyModule.NightlyVersion.matches)
-    if (nightlies.nonEmpty) Result.Success(nightlies)
-    else {
+    if (nightlies.isEmpty) {
       val errors = result.results.collect { case (repo, Left(err)) => s"  ${repo.repr}: $err" }
       val errorsMsg =
         if (errors.isEmpty) "" else errors.mkString("\nRepository errors:\n", "\n", "")
-      Result.Failure(s"No Scala nightly version found$errorsMsg")
+      Task.fail(s"No Scala nightly version found$errorsMsg")
     }
+    nightlies
   }
 
   /**
-   * The newest version from [[scalaNightlyVersions]] matching [[scalaNightlyVersionPrefix]].
+   * The newest version from [[availableScalaNightlyVersions]] matching [[scalaNightlyVersionPrefix]].
    *
-   * This is only re-computed when [[scalaNightlyVersions]] or
+   * This is only re-computed when [[availableScalaNightlyVersions]] or
    * [[scalaNightlyVersionPrefix]] change, and warns when the picked version
    * differs from the one picked previously.
    */
   def scalaNightlyVersion: T[String] = Task(persistent = true) {
     val prefix = scalaNightlyVersionPrefix()
-    ScalaNightlyModule.latestNightlyVersion(scalaNightlyVersions(), prefix) match {
+    ScalaNightlyModule.latestNightlyVersion(availableScalaNightlyVersions(), prefix) match {
       case Some(version) =>
         val previousFile = Task.dest / "previous-version.txt"
         val previous = Option.when(os.isFile(previousFile))(os.read(previousFile))
         ScalaNightlyModule.versionChangeMessage(previous, version).foreach(Task.log.warn(_))
         os.write.over(previousFile, version)
-        Result.Success(version)
+        version
       case None =>
-        Result.Failure(s"No Scala nightly version with prefix '$prefix' found")
+        Task.fail(s"No Scala nightly version with prefix '$prefix' found")
     }
   }
 
