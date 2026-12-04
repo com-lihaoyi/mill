@@ -96,12 +96,23 @@ object BuildGenYaml extends BuildGen {
       "def errorProneJavacEnableOptions",
       errorProneJavacEnableOptions
     ).foreach(lines += _)
+    renderScalaMvnDepValues(
+      "def annotationProcessorsMvnDeps",
+      annotationProcessorsMvnDeps
+    ).foreach(lines += _)
     springBootPlatformVersion.base.foreach(v =>
       lines += s"""def springBootPlatformVersion = "$v""""
     )
     quarkusPlatformVersion.base.foreach(v =>
       lines += s"""def quarkusPlatformVersion = "$v""""
     )
+    kotlinVersion.base.foreach(v =>
+      lines += s"""def kotlinVersion = "$v""""
+    )
+    renderScalaOptValues("def kotlincOptions", kotlincOptions).foreach(lines += _)
+    renderScalaMvnDepValues("def kotlincPluginMvnDeps", kotlincPluginMvnDeps).foreach(lines += _)
+
+    artifactName.base.foreach(v => lines += s"def artifactName = $v")
 
     renderScalaOptValues("def scalacOptions", scalacOptions).foreach(lines += _)
     renderScalaMvnDepValues("def scalacPluginMvnDeps", scalacPluginMvnDeps).foreach(lines += _)
@@ -236,6 +247,20 @@ object BuildGenYaml extends BuildGen {
       "quarkusPlatformVersion",
       quarkusPlatformVersion
     ).foreach(lines += _)
+    renderYamlStringValue(
+      "kotlinVersion",
+      kotlinVersion
+    ).foreach(lines += _)
+    renderYamlStringListValues("kotlincOptions", kotlincOptions).foreach(lines += _)
+    renderYamlMvnDepsList("kotlincPluginMvnDeps", kotlincPluginMvnDeps).foreach(lines += _)
+    renderYamlStringValue("micronautPackage", micronautPackage).foreach(lines += _)
+    renderYamlStringValue("micronautAotConfigFile", micronautAotConfigFile).foreach(lines += _)
+    lines ++= renderYamlStringMap("micronautAotConfigProperties", micronautAotConfigProperties)
+
+    renderYamlStringValue(
+      "artifactGroupId",
+      artifactGroupId
+    ).foreach(lines += _)
 
     // BomModule cannot have sources - set empty sources/resources when BomModule is used
     val isBomModule = effectiveSupertypes.contains("BomModule")
@@ -291,6 +316,12 @@ object BuildGenYaml extends BuildGen {
       errorProneJavacEnableOptions
     ).foreach(lines += _)
 
+    // Annotation Processors
+    renderYamlMvnDepsList(
+      "annotationProcessorsMvnDeps",
+      annotationProcessorsMvnDeps
+    ).foreach(lines += _)
+
     // Publishing
     renderYamlStringValue("artifactName", artifactName).foreach(lines += _)
     // Always render pomSettings if the module has it (YAML will override any inherited value)
@@ -331,6 +362,7 @@ object BuildGenYaml extends BuildGen {
     "ErrorProneModule" -> "mill.javalib.errorprone.ErrorProneModule",
     "SpringBootModule" -> "spring.boot.SpringBootModule",
     "QuarkusModule" -> "quarkus.QuarkusModule",
+    "MicronautAotModule" -> "mill.javalib.micronaut.MicronautAotModule",
     "ProjectBaseModule" -> "millbuild.ProjectBaseModule"
   )
 
@@ -386,6 +418,17 @@ object BuildGenYaml extends BuildGen {
 
   private def renderYamlStringValue(name: String, value: Value[String]): Option[String] = {
     value.base.map(v => s"$name: ${yamlEscapeString(v)}")
+  }
+
+  private def renderYamlStringMap(name: String, value: Value[Map[String, String]]): Seq[String] = {
+    value.base.filter(_.nonEmpty).fold(Seq.empty[String]) { map =>
+      val lines = Seq.newBuilder[String]
+      lines += s"$name:"
+      for ((k, v) <- map.toSeq.sortBy(_._1)) {
+        lines += s"  $k: ${yamlEscapeString(v)}"
+      }
+      lines.result()
+    }
   }
 
   private def renderYamlBooleanValue(name: String, value: Value[Boolean]): Option[String] = {

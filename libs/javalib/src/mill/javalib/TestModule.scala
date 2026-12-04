@@ -52,6 +52,7 @@ trait TestModule
    * - [[TestModule.Utest]]
    * - [[TestModule.Weaver]]
    * - [[TestModule.ZioTest]]
+   * - [[TestModule.KyoTest]]
    * - [[TestModule.Spock]]
    *
    * Most of these provide additional `xxxVersion` tasks, to manage the test framework dependencies for you.
@@ -688,6 +689,23 @@ object TestModule {
   }
 
   /**
+   * TestModule that uses Kyo Test Framework to run tests.
+   * You can override the [[kyoTestVersion]] task or provide the Kyo Test-dependency yourself.
+   */
+  trait KyoTest extends TestModule {
+
+    /** The Kyo Test version to use, or the empty string, if you want to provide the Kyo Test-dependency yourself. */
+    def kyoTestVersion: T[String] = Task { "" }
+    override def testFramework: T[String] = "kyo.test.runner.SbtFramework"
+    override def mandatoryMvnDeps: T[Seq[Dep]] = Task {
+      super.mandatoryMvnDeps() ++
+        Seq(kyoTestVersion())
+          .filter(!_.isBlank())
+          .map(v => mvn"io.getkyo::kyo-test-runner:${v.trim()}")
+    }
+  }
+
+  /**
    * TestModule that uses ScalaCheck Test Framework to run tests.
    * You can override the [[scalaCheckVersion]] task or provide the dependency yourself.
    */
@@ -770,6 +788,7 @@ object TestModule {
     def mandatoryMvnDeps: T[Seq[Dep]] = Seq()
     def resources: T[Seq[PathRef]] = Task { Seq.empty[PathRef] }
     def bomMvnDeps: T[Seq[Dep]] = Seq()
+    def mandatoryBomMvnDeps: T[Seq[Dep]] = Seq()
   }
 
   trait ScalaModuleBase extends mill.Module {
