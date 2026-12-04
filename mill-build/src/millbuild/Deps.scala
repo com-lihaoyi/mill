@@ -139,7 +139,7 @@ object Deps {
     "25.2.0" -> mvn"com.vaadin:flow-plugin-base:25.2.0", // scala-steward:off
     "25.3.4" -> mvn"com.vaadin:flow-plugin-base:25.3.4" // scala-steward:off
   )
-  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.2"
+  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.3"
   val graphvizJava = Seq(
     mvn"guru.nidi:graphviz-java-min-deps:0.18.1",
     mvn"org.webjars.npm:viz.js-graphviz-java:2.1.3",
