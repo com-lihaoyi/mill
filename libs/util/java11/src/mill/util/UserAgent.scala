@@ -19,6 +19,14 @@ private[mill] object UserAgent {
   def apply(client: Option[String] = None, props: Map[String, String] = sys.props.toMap): String =
     props.getOrElse(property, (mill(BuildInfo.millVersion) +: client.toSeq).mkString(" "))
 
+  /**
+   * The `User-Agent` of requests Maven Resolver makes on Mill's behalf, e.g.
+   * `Mill/1.3 (https://github.com/com-lihaoyi/mill) Aether`, `Aether` being the agent
+   * Maven Resolver sends by default.
+   */
+  def aether(props: Map[String, String] = sys.props.toMap): String =
+    apply(client = Some("Aether"), props = props)
+
   /** Mill's own part of the `User-Agent`, e.g. `Mill/1.3 (https://github.com/com-lihaoyi/mill)` */
   def mill(millVersion: String): String =
     s"Mill${versionSuffix(millVersion)} (${BuildInfo.millProjectUrl})"

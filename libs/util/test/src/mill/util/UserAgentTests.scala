@@ -17,6 +17,11 @@ object UserAgentTests extends TestSuite {
       val agent = UserAgent(client = Some("Aether"), props = Map.empty)
       assert(agent == s"${UserAgent.mill(BuildInfo.millVersion)} Aether")
     }
+    test("aether") {
+      val agent = UserAgent.aether(props = Map.empty)
+      assert(agent == s"${UserAgent.mill(BuildInfo.millVersion)} Aether")
+      assert(UserAgent.aether(props = Map("mill.http.agent" -> "Custom/1.0")) == "Custom/1.0")
+    }
     test("millProperty") {
       val props = Map("mill.http.agent" -> "Custom/1.0")
       assert(UserAgent(props = props) == "Custom/1.0")

@@ -84,11 +84,11 @@ object WorkerRemoteM2Publisher {
   }
 
   /**
-   * Makes Maven Resolver identify as Mill rather than as `Aether`, as Sonatype asks tools to:
+   * Makes Maven Resolver identify as Mill, and itself as `Aether`, as Sonatype asks tools to:
    * https://central.sonatype.org/faq/429-tooling-provider/
    */
   private[worker] def configureUserAgent(session: DefaultRepositorySystemSession): Unit = {
-    val userAgent = mill.util.UserAgent()
+    val userAgent = mill.util.UserAgent.aether()
     // The HTTP transport reads this key since Maven Resolver 2.0 ...
     session.setConfigProperty(ConfigurationProperties.USER_AGENT, userAgent)
     // ... and the one below before, so set both, in case an older transport gets used

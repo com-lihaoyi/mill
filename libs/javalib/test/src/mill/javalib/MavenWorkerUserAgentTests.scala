@@ -14,7 +14,7 @@ import scala.jdk.CollectionConverters.*
 
 /**
  * Checks that the Maven Resolver-based worker that publishes to Maven repositories
- * (e.g. Sonatype Central snapshots) identifies as Mill, rather than as `Aether`
+ * (e.g. Sonatype Central snapshots) identifies as Mill, followed by `Aether`
  */
 object MavenWorkerUserAgentTests extends TestSuite {
 
@@ -64,7 +64,8 @@ object MavenWorkerUserAgentTests extends TestSuite {
       val recorded = requests.asScala.toSeq
       assert(recorded.exists(_._1 == "PUT"))
       val agents = recorded.map(_._2).distinct
-      assert(agents == Seq(mill.util.UserAgent()))
+      assert(agents == Seq(mill.util.UserAgent.aether()))
+      assert(agents.forall(agent => agent.startsWith("Mill") && agent.endsWith(" Aether")))
     }
   }
 }

@@ -65,11 +65,11 @@ object Modeler {
     val builder = DefaultModelBuilderFactory().newInstance()
     val system = RepositorySystemSupplier().get()
     val session = MavenRepositorySystemUtils.newSession()
-    // Identify as Mill rather than as `Aether` when fetching POMs, as Sonatype asks tools to:
+    // Identify as Mill (and Maven Resolver, as `Aether`) when fetching POMs, as Sonatype asks tools to:
     // https://central.sonatype.org/faq/429-tooling-provider/
     session.setConfigProperty(
       ConfigurationProperties.USER_AGENT,
-      mill.util.UserAgent()
+      mill.util.UserAgent.aether()
     )
     session.setLocalRepositoryManager(system.newLocalRepositoryManager(session, local))
     val resolver = Resolver(system, session, remotes, context)
