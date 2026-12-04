@@ -287,7 +287,7 @@ object Deps {
   val androidDataBindingCompiler = mvn"androidx.databinding:databinding-compiler:9.5.1"
   val androidDataBindingCompilerCommon =
     mvn"androidx.databinding:databinding-compiler-common:9.5.1"
-  val hiltGradlePlugin = mvn"com.google.dagger:hilt-android-gradle-plugin:2.60.1"
+  val hiltGradlePlugin = mvn"com.google.dagger:hilt-android-gradle-plugin:2.61"
 
   val sbt_api = mvn"org.scala-sbt:sbt:1.10.10" // scala-steward:off
   val mimaCore_api = mvn"com.typesafe::mima-core:1.2.1" // scala-steward:off
