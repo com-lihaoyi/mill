@@ -64,7 +64,7 @@ object MavenWorkerUserAgentTests extends TestSuite {
       val recorded = requests.asScala.toSeq
       assert(recorded.exists(_._1 == "PUT"))
       val agents = recorded.map(_._2).distinct
-      assert(agents == Seq(mill.util.CoursierConfig.defaultMillUserAgent()))
+      assert(agents == Seq(mill.util.UserAgent()))
     }
   }
 }

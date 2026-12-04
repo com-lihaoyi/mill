@@ -5,7 +5,7 @@ import java.util.Base64
 import scala.annotation.tailrec
 import scala.concurrent.duration.*
 
-import mill.util.CoursierConfig
+import mill.util.UserAgent
 import requests.BaseSession
 import ujson.ParseException
 import requests.Session
@@ -23,7 +23,7 @@ class SonatypeHttpApi(
     check = false,
     // Sent with every request, artifact uploads included, as Sonatype asks tools to identify
     // themselves: https://central.sonatype.org/faq/429-tooling-provider/
-    headers = BaseSession.defaultHeaders + ("User-Agent" -> CoursierConfig.defaultMillUserAgent())
+    headers = BaseSession.defaultHeaders + ("User-Agent" -> UserAgent())
   )
 
   private val base64Creds = base64(credentials)

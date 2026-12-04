@@ -7,7 +7,6 @@ import coursier.core.Repository
 import coursier.credentials.Credentials
 import coursier.params.Mirror
 
-import scala.util.{Success, Try}
 import scala.concurrent.duration.Duration
 
 final case class CoursierConfig(
@@ -60,47 +59,32 @@ object CoursierConfig {
     )
   }
 
-  /** Java property that overrides the `User-Agent` Mill sends to repositories, as for coursier */
+  /**
+   * Java property that replaces the `Coursier/<version>` token of the `User-Agent`
+   * Mill sends to repositories, the way it replaces coursier's own default agent
+   */
   private[mill] val userAgentProperty = "coursier.http.agent"
 
   /**
-   * The `User-Agent` Mill sends to repositories when fetching metadata or artifacts:
-   * Mill's own one (see [[userAgent]]), unless overridden with the `coursier.http.agent`
-   * Java property, the way coursier lets its default agent be overridden.
+   * The `User-Agent` Mill sends to repositories when fetching metadata or artifacts through
+   * coursier, e.g. `Mill/1.3 (https://github.com/com-lihaoyi/mill) Coursier/2.1`.
+   *
+   * The `coursier.http.agent` Java property replaces the `Coursier/<version>` token,
+   * and the `mill.http.agent` one the whole `User-Agent` (see [[UserAgent]]).
    */
   private[mill] def defaultUserAgent(props: Map[String, String] = sys.props.toMap): String =
-    props.getOrElse(
-      userAgentProperty,
-      userAgent(BuildInfo.millVersion, BuildInfo.coursierVersion)
+    UserAgent(
+      client = Some(props.getOrElse(userAgentProperty, coursierToken(BuildInfo.coursierVersion))),
+      props = props
     )
-
-  /**
-   * The `User-Agent` Mill sends with requests that don't go through coursier
-   * (e.g. Maven Resolver, `requests`): Mill's own one without the coursier token
-   * (see [[millUserAgent]]), unless overridden with the `coursier.http.agent` Java property,
-   * so that a single override applies to every request Mill makes.
-   */
-  private[mill] def defaultMillUserAgent(props: Map[String, String] = sys.props.toMap): String =
-    props.getOrElse(userAgentProperty, millUserAgent(BuildInfo.millVersion))
 
   /**
    * A Mill-specific `User-Agent`, as Maven Central asks tools to send, e.g.
    * `Mill/1.3 (https://github.com/com-lihaoyi/mill) Coursier/2.1`
    */
   private[mill] def userAgent(millVersion: String, coursierVersion: String): String =
-    s"${millUserAgent(millVersion)} Coursier${versionSuffix(coursierVersion)}"
+    s"${UserAgent.mill(millVersion)} ${coursierToken(coursierVersion)}"
 
-  /**
-   * A Mill-specific `User-Agent` for requests that don't go through coursier, e.g.
-   * `Mill/1.3 (https://github.com/com-lihaoyi/mill)`, i.e. [[userAgent]] without the
-   * `Coursier/<version>` token.
-   */
-  private[mill] def millUserAgent(millVersion: String): String =
-    s"Mill${versionSuffix(millVersion)} (${BuildInfo.millProjectUrl})"
-
-  private def versionSuffix(version: String): String =
-    Try(Version.parse(version)) match {
-      case Success(v) => s"/${v.major}${v.minor.fold("")("." + _)}"
-      case _ => ""
-    }
+  private def coursierToken(coursierVersion: String): String =
+    s"Coursier${UserAgent.versionSuffix(coursierVersion)}"
 }

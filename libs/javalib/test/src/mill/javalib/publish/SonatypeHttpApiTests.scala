@@ -13,7 +13,7 @@ object SonatypeHttpApiTests extends TestSuite {
       )
       // set on the session, so that every request (artifact uploads included) sends it
       val agent = api.http.headers.get("User-Agent")
-      assert(agent == Some(mill.util.CoursierConfig.defaultMillUserAgent()))
+      assert(agent == Some(mill.util.UserAgent()))
       assert(agent.exists(_.startsWith("Mill")))
     }
   }

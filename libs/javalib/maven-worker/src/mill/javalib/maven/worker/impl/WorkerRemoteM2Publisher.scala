@@ -88,7 +88,7 @@ object WorkerRemoteM2Publisher {
    * https://central.sonatype.org/faq/429-tooling-provider/
    */
   private[worker] def configureUserAgent(session: DefaultRepositorySystemSession): Unit = {
-    val userAgent = mill.util.CoursierConfig.defaultMillUserAgent()
+    val userAgent = mill.util.UserAgent()
     // The HTTP transport reads this key since Maven Resolver 2.0 ...
     session.setConfigProperty(ConfigurationProperties.USER_AGENT, userAgent)
     // ... and the one below before, so set both, in case an older transport gets used

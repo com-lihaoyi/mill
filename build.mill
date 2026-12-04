@@ -41,13 +41,15 @@ def millVersion: T[String] = Task.Input {
 
 /**
  * The `User-Agent` this build sends to Maven Central, e.g. `Mill/1.4 (https://github.com/com-lihaoyi/mill)`,
- * the same shape as Mill's own (`mill.util.CoursierConfig.millUserAgent`, which isn't accessible here).
+ * the same as Mill's own (`mill.util.UserAgent`, which isn't accessible here), `mill.http.agent` included.
  * It's derived from the version of the Mill running this build, as that's the tool sending the requests.
  */
-def millUserAgent(): String = {
-  val version = """\d+\.\d+""".r.findPrefixOf(mill.api.BuildInfo.millVersion).fold("")("/" + _)
-  s"Mill$version (${Settings.projectUrl})"
-}
+def millUserAgent(): String = sys.props.getOrElse(
+  "mill.http.agent", {
+    val version = """\d+\.\d+""".r.findPrefixOf(mill.api.BuildInfo.millVersion).fold("")("/" + _)
+    s"Mill$version (${Settings.projectUrl})"
+  }
+)
 
 def latestUnstableVersion = Task.Input {
   val mavenMetadataXml = requests
