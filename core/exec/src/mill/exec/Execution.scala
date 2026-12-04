@@ -82,7 +82,7 @@ case class Execution(
     // multiple Executions racing on the same file and producing a corrupted profile.
     profileLogger = new JsonArrayLogger.Profile(
       if (depth == 0) os.Path(runArtifacts.profile)
-      else os.Path(outPath) / mill.constants.OutFiles.millProfile
+      else os.Path(outPath) / mill.constants.OutFiles.OutFiles.millProfile
     ),
     workspace = os.Path(workspace),
     outPath = os.Path(outPath),
@@ -212,7 +212,7 @@ case class Execution(
       val futures = mutable.Map.empty[Task[?], Future[Option[GroupExecution.Results]]]
 
       val keySuffix = s"/${indexToTerminal.size}"
-      // Add a extra marker if we're on a deeper level, https://github.com/com-lihaoyi/mill/issues/6817
+      // Add an extra marker if we're on a deeper level, https://github.com/com-lihaoyi/mill/issues/6817
       val extraKeySuffix = if (isFinalDepth) "" else "+"
 
       def formatHeaderPrefix(completed: Boolean = false) = {

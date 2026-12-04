@@ -139,6 +139,8 @@ object PromptLoggerTests extends TestSuite {
       )
 
       prefixLogger.streams.out.println("WORLD")
+      // This should not be necessary, but make the next check less flaky
+      Thread.sleep(1)
       // Prompt doesn't change, no need to call `refreshPrompt()` for it to be
       // re-rendered below the latest prefixed output. Subsequent log line with `[1]`
       // prefix does not re-render title line `[1/456] ...`
@@ -302,6 +304,22 @@ object PromptLoggerTests extends TestSuite {
         assert(repaint.startsWith(AnsiNav.left(9999) + AnsiNav.up(2)))
         assert(repaint.endsWith(AnsiNav.clearScreen(0)))
       } finally promptLogger.close()
+    }
+
+    test("ansiStateDoesNotBleedAcrossTasks") {
+      val (baos, promptLogger, fooLogger) = setup(() => 0L, () => None)
+      val barLogger = PrefixLogger(promptLogger, Seq("2"))
+      promptLogger.prompt.setPromptLine(Seq("1"), "/2", "foo")
+      promptLogger.prompt.setPromptLine(Seq("2"), "/2", "bar")
+
+      fooLogger.streams.out.print("\u001b[1mfoo\n")
+      barLogger.streams.out.print("bar-1\nbar-2\n")
+      promptLogger.streamsAwaitPumperEmpty()
+
+      val output = ByteArrayOutputStream()
+      ProxyStream.Pumper(ByteArrayInputStream(baos.toByteArray), output, output).run()
+      assert(output.toString.endsWith("1] foo \u001b[1mfoo\u001b[0m\n2] bar bar-1\n2] bar-2\n"))
+      promptLogger.close()
     }
 
     test("detail") {

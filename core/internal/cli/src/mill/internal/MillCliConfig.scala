@@ -48,7 +48,9 @@ case class MillCliConfig(
     threadCountRaw: Option[String] = None,
     @arg(
       name = "import",
-      doc = """Additional ivy dependencies to load into mill, e.g. plugins."""
+      doc = """Additional Maven runtime dependencies to load into Mill, e.g. plugins.
+               Format is the same as 'mvnDeps' ('group:artifact:version').
+               A 'mvn:' or 'ivy:' prefix is also accepted."""
     )
     imports: Seq[String] = Nil,
     @arg(
@@ -232,9 +234,10 @@ Advanced Options:
           a.copy(
             hidden = false,
             // Hack to work around `a.copy` not propagating the name mapping correctly, so we have
-            // to manually map the name ourselves. Doesn't affect runtime behavior since this is
-            // just used for --help-advanced printing and not for argument parsing
-            unMappedName = a.mappedName(mainargs.Util.kebabCaseNameMapper)
+            // to manually map the name ourselves. `longName` also keeps names given with
+            // `@arg(name = ...)`, for which `mappedName` is empty. Doesn't affect runtime behavior
+            // since this is just used for --help-advanced printing and not for argument parsing
+            unMappedName = a.longName(mainargs.Util.kebabCaseNameMapper)
           )
       }),
       parser.companion

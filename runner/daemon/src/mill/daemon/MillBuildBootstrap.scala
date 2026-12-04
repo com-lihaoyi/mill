@@ -8,13 +8,14 @@ import mill.api.daemon.internal.{
   RootModuleApi,
   TaskApi
 }
-import mill.api.{BuildCtx, Logger, PathRef, Result, SelectMode, SystemStreams, Val}
+import mill.api.{BuildCtx, Logger, MappedRoots, PathRef, Result, SelectMode, SystemStreams, Val}
 import mill.constants.CodeGenConstants.*
 import mill.constants.OutFiles.OutFiles.{millBuild, millRunnerState}
 import mill.constants.OutFiles.OutFiles
 import mill.api.daemon.Watchable
 import mill.api.internal.RootModule
 import mill.internal.{LockUpgrade, PrefixLogger, PromptWaitReporter, Util}
+import mill.constants.PathVars
 import mill.meta.{BootstrapRootModule, MillBuildRootModule}
 import mill.api.daemon.internal.{CliImports, LauncherLocking, LauncherOutFiles}
 import mill.internal.BuildFileDiscovery.findRootBuildFiles
@@ -89,11 +90,13 @@ class MillBuildBootstrap(
     val runnerLauncherState = evaluateRec(0)
     try {
       def write(depth: Int, logged: RunnerLauncherState.Logged): Unit =
-        os.write.over(
-          recOut(output, depth) / millRunnerState,
-          upickle.write(logged, indent = 4),
-          createFolders = true
-        )
+        MappedRoots.withMillDefaults(outPath = output) {
+          os.write.over(
+            recOut(output, depth) / millRunnerState,
+            upickle.write(logged, indent = 4),
+            createFolders = true
+          )
+        }
       for (frame <- runnerLauncherState.metaFrames)
         write(frame.depth, RunnerLauncherState.Logged.fromMetaFrame(frame))
       for (frame <- runnerLauncherState.finalFrame)
@@ -110,6 +113,14 @@ class MillBuildBootstrap(
 
   def evaluateRec(depth: Int): RunnerLauncherState =
     logger.withChromeProfile(s"meta-level $depth") {
+      // We need relocatable PathRef for meta-builds for a stable classpathSig
+      MappedRoots.requireMappedPaths(
+        PathVars.WORKSPACE,
+        PathVars.MILL_OUT,
+        PathVars.COURSIER,
+        PathVars.HOME
+      )
+
       val currentRoot = recRoot(topLevelProjectRoot, depth)
 
       val nestedState =
@@ -652,34 +663,26 @@ class MillBuildBootstrap(
       }
     }
 
-    var readProbeOpt = Option.empty[ReuseProbe]
-    metaBuild.withMetaBuild(depth, waitReporter) { (state, scope) =>
-      reusable(state.frameAt(depth)) match {
-        case f: Result.Failure =>
-          LockUpgrade.Decision.Complete(errorState(f))
-        case Result.Success(probe) =>
-          readProbeOpt = Some(probe)
-          probe.reusableFrameOpt match {
-            case Some(frame) =>
-              LockUpgrade.Decision.Complete(reuseFrame(frame, scope.retain()))
-            case None => LockUpgrade.Decision.Escalate
-          }
-      }
-    } { writeScope =>
-      val currentFrame = writeScope.snapshot().frameAt(depth)
-      val reuseResult = readProbeOpt.filter(_.frameOpt == currentFrame) match {
-        case Some(probe) => Result.Success(probe)
-        case None => reusable(currentFrame)
-      }
-
-      reuseResult match {
-        case f: Result.Failure =>
-          errorState(f)
-        case Result.Success(probe) =>
-          probe.reusableFrameOpt match {
-            case Some(frame) => reuseFrame(frame, writeScope.scope.downgradeAndRetain())
-            case None => evaluateAndPublish(writeScope)
-          }
+    MillBuildBootstrap.repeatUntilSome {
+      var readProbeOpt = Option.empty[ReuseProbe]
+      metaBuild.withMetaBuild(depth, waitReporter) { (state, scope) =>
+        reusable(state.frameAt(depth)) match {
+          case f: Result.Failure =>
+            LockUpgrade.Decision.Complete(Some(errorState(f)))
+          case Result.Success(probe) =>
+            readProbeOpt = Some(probe)
+            probe.reusableFrameOpt match {
+              case Some(frame) =>
+                LockUpgrade.Decision.Complete(Some(reuseFrame(frame, scope.retain())))
+              case None => LockUpgrade.Decision.Escalate
+            }
+        }
+      } { writeScope =>
+        val currentFrame = writeScope.snapshot().frameAt(depth)
+        // If another launcher published while this one waited for Write, re-probe
+        // under Read rather than here, where the probe would hold off all other
+        // launchers queued for this lock.
+        Option.when(readProbeOpt.exists(_.frameOpt == currentFrame))(evaluateAndPublish(writeScope))
       }
     }
   }
@@ -790,6 +793,12 @@ class MillBuildBootstrap(
 }
 
 object MillBuildBootstrap {
+
+  @scala.annotation.tailrec
+  private def repeatUntilSome[T](body: => Option[T]): T = body match {
+    case Some(value) => value
+    case None => repeatUntilSome(body)
+  }
 
   // Keep this outside of `case class MillBuildBootstrap` because otherwise the lambdas
   // tend to capture the entire enclosing instance, causing memory leaks

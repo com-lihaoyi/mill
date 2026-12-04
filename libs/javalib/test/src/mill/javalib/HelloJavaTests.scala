@@ -40,14 +40,37 @@ object HelloJavaTests extends TestSuite {
 
         assert(
           result1.value == result2.value,
+          result1.evalCount != 0,
           result2.evalCount == 0,
-          result3.evalCount != 0,
           result3.evalCount != 0,
           os.walk(result1.value.classes.path).exists(_.last == "Core.class"),
           !os.walk(result1.value.classes.path).exists(_.last == "Main.class"),
           os.walk(result3.value.classes.path).exists(_.last == "Main.class"),
           !os.walk(result3.value.classes.path).exists(_.last == "Core.class")
         )
+      }
+    }
+
+    // Checks that `--debug` doesn't invalidate compilation: compiles once normally, then
+    // again with `debugEnabled = true`, which must find everything up to date.
+    // Can be deleted together with the deprecated `zincLogDebug` task.
+    test("debugFlagKeepsCompileUpToDate") {
+      testEval().scoped { eval =>
+        val Right(result) = eval.apply(HelloJava.core.compile).runtimeChecked
+        assert(result.evalCount > 0)
+      }
+      val debugOut = new java.io.ByteArrayOutputStream()
+      val debugStream = new java.io.PrintStream(debugOut, true)
+      UnitTester(
+        HelloJava,
+        sourceRoot = null,
+        resetSourcePath = false,
+        debugEnabled = true,
+        outStream = debugStream,
+        errStream = debugStream
+      ).scoped { eval =>
+        val Right(result) = eval.apply(HelloJava.core.compile).runtimeChecked
+        assert(result.evalCount == 0)
       }
     }
 
