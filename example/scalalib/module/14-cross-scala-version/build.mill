@@ -25,7 +25,7 @@ trait BarModule extends CrossScalaModule
 /** Usage
 
 > ./mill resolve __.run
-foo.2_12_20.run
+foo.2_12_21.run
 foo.2_13_16.run
 bar.2_12_21.run
 bar.2_13_16.run
