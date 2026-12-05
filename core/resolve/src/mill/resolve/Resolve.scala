@@ -500,8 +500,12 @@ trait Resolve[T] {
         case f: Result.Failure => handleScriptModule(group, f)
         case Result.Success((selectors, args)) =>
           val selected: Seq[Result[Seq[T]]] = selectors.map { case (rootModulePrefix, sel) =>
+            // This one selector, not the whole group: the group may hold several selectors or a
+            // brace pattern expanding to many, and probing it as a script path for each of them
+            // costs time and memory quadratic in its length.
+            val selectorArgs = (rootModulePrefix + sel.render) +: args
             resolveRootModule(rootModule, rootModulePrefix) match {
-              case f: Result.Failure => handleScriptModule(group, f)
+              case f: Result.Failure => handleScriptModule(selectorArgs, f)
               case Result.Success(rootModuleSels) =>
                 val res = resolveNonEmptyAndHandle1(
                   rootModuleSels,
@@ -522,7 +526,7 @@ trait Resolve[T] {
                   res
                 )
                 res match {
-                  case _: ResolveCore.NotFound => handleScriptModule(group, notFoundResult)
+                  case _: ResolveCore.NotFound => handleScriptModule(selectorArgs, notFoundResult)
                   case res => notFoundResult
                 }
             }

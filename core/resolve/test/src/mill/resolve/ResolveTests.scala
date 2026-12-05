@@ -1,6 +1,6 @@
 package mill.resolve
 
-import mill.api.{DefaultTaskModule, Discover, Result}
+import mill.api.{DefaultTaskModule, Discover, Result, SelectMode}
 import mill.api.TestGraphs.*
 import mill.testkit.TestRootModule
 import mainargs.arg
@@ -729,6 +729,23 @@ object ResolveTests extends TestSuite {
         Seq("foo.cmd", "hello"),
         Result.Success(Set(_.foo.cmd("hello")))
       )
+    }
+    test("scriptModuleProbesSingleSelectors") {
+      // A selector not found in the build is probed as a script module path. With a brace pattern,
+      // each expanded selector is probed on its own, never the whole pattern.
+      val probed = collection.mutable.Buffer.empty[String]
+      Resolve.Tasks.resolve(
+        rootModule = doubleNestedModule,
+        scriptArgs = Seq("{single,missing1.task,missing2.task}"),
+        selectMode = SelectMode.Separated,
+        scriptModuleResolver = { s =>
+          probed += s
+          Nil
+        }
+      )
+      assert(probed.nonEmpty)
+      assert(probed.forall(p => !p.contains("{") && !p.contains(",")))
+      assert(probed.toSet == Set("missing1.task", "missing1", "missing2.task", "missing2"))
     }
   }
 }
