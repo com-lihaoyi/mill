@@ -1,6 +1,7 @@
 package mill.androidlib
 
 import coursier.Repository
+import coursier.cache.ArchiveCache
 import coursier.core.VariantSelector.VariantMatcher
 import coursier.params.ResolutionParams
 import mill.T
@@ -8,6 +9,7 @@ import mill.androidlib.manifestmerger.AndroidManifestMerger
 import mill.androidlib.bsp.BspAndroidModule
 import mill.androidlib.idea.GenIdeaAndroidModule
 import mill.api.daemon.internal.bsp.BspBuildTarget
+import mill.api.daemon.internal.{EvaluatorApi, internal}
 import mill.api.{ModuleRef, PathRef, Task}
 import mill.javalib.*
 import mill.javalib.api.CompilationResult
@@ -394,16 +396,43 @@ trait AndroidModule extends JavaModule { outer =>
   }
 
   def androidUnpackedAarMvnDeps: T[Seq[UnpackedDep]] = Task {
-    val transformDest = Task.dest / "transform"
-    extractAarFiles(
-      androidAarMvnDeps().map(_.path),
-      transformDest,
-      resolvedMvnDeps0(sources = true)().map(_.path)
-    )
+    extractAarFiles(androidAarMvnDeps().map(_.path), androidAarArchiveCache())
   }
 
+  /** Same resolution as [[resolvedMvnDeps]], so sources match the classpath versions. */
   override def bspMvnDependencySources: T[Seq[PathRef]] = Task {
-    androidUnpackedAarMvnDeps().flatMap(_.sourcesJar)
+    resolvedMvnDeps0(sources = true)()
+  }
+
+  /**
+   * AAR `classes.jar`s copied as `<name>/<name>.jar` with `<name>-sources.jar` next to it,
+   * as IDEs name libraries and pair sources by file name. Only used by IDE tasks.
+   */
+  def androidAarIdeLibraries: T[Seq[AndroidAarIdeLibrary]] = Task {
+    val sourcesJars = bspMvnDependencySources().map(pr => pr.path.last -> pr.path).toMap
+    // One directory per AAR, as different AARs can share a name
+    androidUnpackedAarMvnDeps().zipWithIndex.flatMap { (dep, index) =>
+      dep.classesJar.map { classesJar =>
+        val dir = Task.dest / index.toString
+        val jar = dir / s"${dep.name}.jar"
+        os.copy(classesJar.path, jar, createFolders = true)
+        val sources = sourcesJars.get(s"${dep.name}-sources.jar").map { src =>
+          os.copy(src, dir / src.last)
+          PathRef(dir / src.last)
+        }
+        AndroidAarIdeLibrary(classesJar, PathRef(jar), sources)
+      }
+    }
+  }
+
+  /** [[compileClasspath]] with AAR jars replaced by [[androidAarIdeLibraries]]. */
+  @internal
+  override def bspCompileClasspath(
+      needsToMergeResourcesIntoCompileDest: Boolean
+  ) = Task.Anon { (_: EvaluatorApi) =>
+    val ideJars: Map[os.Path, os.Path] =
+      androidAarIdeLibraries().map(lib => lib.classesJar.path -> lib.jar.path).toMap
+    compileClasspath().map(pr => sanitizeUri(ideJars.getOrElse(pr.path, pr.path)))
   }
 
   def androidResolvedCompileMvnDeps: T[Seq[PathRef]] = Task {
@@ -423,13 +452,12 @@ trait AndroidModule extends JavaModule { outer =>
 
   def androidTransformAarFiles(resolvedDeps: Task[Seq[PathRef]]): Task[Seq[UnpackedDep]] =
     Task.Anon {
-      val transformDest = Task.dest / "transform"
       val aarFiles = resolvedDeps()
         .map(_.path)
         .filter(_.ext == "aar")
         .distinct
 
-      extractAarFiles(aarFiles, transformDest)
+      extractAarFiles(aarFiles, androidAarArchiveCache())
     }
 
   /**
@@ -460,8 +488,7 @@ trait AndroidModule extends JavaModule { outer =>
       .filter(_.ext == "aar")
       .distinct
 
-    // TODO do it in some shared location, otherwise each module is doing the same, having its own copy for nothing
-    extractAarFiles(aarFiles, Task.dest)
+    extractAarFiles(aarFiles, androidAarArchiveCache())
   }
 
   def androidUnpackRunArchives: T[Seq[UnpackedDep]] = Task {
@@ -470,71 +497,53 @@ trait AndroidModule extends JavaModule { outer =>
       .filter(_.ext == "aar")
       .distinct
 
-    // TODO do it in some shared location, otherwise each module is doing the same, having its own copy for nothing
-    extractAarFiles(aarFiles, Task.dest)
+    extractAarFiles(aarFiles, androidAarArchiveCache())
   }
 
+  /**
+   * The coursier archive cache AAR dependencies are extracted to, shared by
+   * all modules and builds. See [[extractAarFiles]].
+   */
+  private def androidAarArchiveCache: Task[ArchiveCache[coursier.util.Task]] = Task.Anon {
+    ArchiveCache(os.Path(coursierConfigModule().coursierConfig().archiveCacheLocation).toIO)
+  }
+
+  /**
+   * Extracts AARs once into coursier's shared (read-only) archive cache,
+   * returning paths into it.
+   */
   final def extractAarFiles(
       aarFiles: Seq[os.Path],
-      taskDest: os.Path,
-      sources: Seq[os.Path] = Seq.empty
+      archiveCache: ArchiveCache[coursier.util.Task]
   ): Seq[UnpackedDep] = {
-    aarFiles.map(aarFile => {
-      val extractDir = taskDest / aarFile.baseName
-      os.unzip(aarFile, extractDir)
-      val name = aarFile.baseName
-      val targetClassesJar = extractDir / s"${name}.jar"
-
-      def pathOption(p: os.Path): Option[PathRef] = if (os.exists(p)) {
-        Some(PathRef(p))
-      } else None
+    val extractDirs = AndroidModule.extractArchives(archiveCache, aarFiles)
+    aarFiles.zip(extractDirs).map { (aarFile, extractDir) =>
+      // Paths in the archive cache are managed outside of Mill, revalidate them
+      def pathOption(p: os.Path): Option[PathRef] = Option.when(os.exists(p)) {
+        PathRef(p, quick = true).withRevalidateOnce
+      }
 
       def listFiles(p: os.Path, ext: String): Seq[PathRef] = if (os.exists(p)) {
-        os.walk(p).filter(_.ext == ext).map(PathRef(_))
+        os.walk(p).filter(_.ext == ext).map(PathRef(_, quick = true).withRevalidateOnce)
       } else Seq.empty[PathRef]
 
-      val classesJar = pathOption(extractDir / "classes.jar")
-      val targetClassesJarPathRef = classesJar.map(pr => {
-        os.move(pr.path, targetClassesJar)
-        PathRef(targetClassesJar)
-      })
-      // Bring the source files to the same location as classes.jar,
-      // so that IDEs can pick them up as sources for the library.
-      val targetSourcesJar = s"${name}-sources.jar"
-      val sourcesJar = sources.find(s => s.last == targetSourcesJar).map(srcJar => {
-        val dest = extractDir / targetSourcesJar
-        os.copy(srcJar, dest)
-        PathRef(dest)
-      })
-      val proguardRules = pathOption(extractDir / "proguard.txt")
-      val androidResources = pathOption(extractDir / "res")
-      val assets = pathOption(extractDir / "assets")
-      val manifest = pathOption(extractDir / "AndroidManifest.xml")
-      val lintJar = pathOption(extractDir / "lint.jar")
-      val metaInf = pathOption(extractDir / "META-INF")
-      val nativeLibs = pathOption(extractDir / "jni")
-      val baselineProfile = pathOption(extractDir / "baseline-prof.txt")
-      val stableIdsRFile = pathOption(extractDir / "R.txt")
-      val publicResFile = pathOption(extractDir / "public.txt")
-      val repackaged = listFiles(extractDir / "libs", "jar")
-
       UnpackedDep(
-        name,
-        targetClassesJarPathRef,
-        sourcesJar,
-        repackaged,
-        proguardRules,
-        androidResources,
-        assets,
-        manifest,
-        lintJar,
-        metaInf,
-        nativeLibs,
-        baselineProfile,
-        stableIdsRFile,
-        publicResFile
+        name = aarFile.baseName,
+        classesJar = pathOption(extractDir / "classes.jar"),
+        sourcesJar = None,
+        repackagedJars = listFiles(extractDir / "libs", "jar"),
+        proguardRules = pathOption(extractDir / "proguard.txt"),
+        androidResources = pathOption(extractDir / "res"),
+        assets = pathOption(extractDir / "assets"),
+        manifest = pathOption(extractDir / "AndroidManifest.xml"),
+        lintJar = pathOption(extractDir / "lint.jar"),
+        metaInf = pathOption(extractDir / "META-INF"),
+        nativeLibs = pathOption(extractDir / "jni"),
+        baselineProfile = pathOption(extractDir / "baseline-prof.txt"),
+        rTxtFile = pathOption(extractDir / "R.txt"),
+        publicResFile = pathOption(extractDir / "public.txt")
       )
-    })
+    }
   }
 
   def androidManifestMergerModuleRef: ModuleRef[AndroidManifestMerger] =
@@ -744,8 +753,8 @@ trait AndroidModule extends JavaModule { outer =>
     val aapt2Compile = Seq(androidSdkModule().aapt2Exe().path.toString(), "compile")
 
     for (libResDir <- libAndroidResources) {
-      val segmentsSeq = libResDir.segments.toSeq
-      val libraryName = segmentsSeq.dropRight(1).last
+      // res dirs of AARs are in `<archive-cache>/.../<library>.aar/res`
+      val libraryName = (libResDir / os.up).last.stripSuffix(".aar")
       val dirDest = Task.dest / libraryName
       os.makeDir(dirDest)
       val aapt2Args = Seq(
@@ -1029,3 +1038,31 @@ case class AndroidLinkedResources(
     generatedSourcesDir: PathRef,
     proguardRulesFile: PathRef
 ) derives upickle.default.ReadWriter
+
+case class AndroidAarIdeLibrary(
+    classesJar: PathRef,
+    jar: PathRef,
+    sources: Option[PathRef]
+) derives upickle.default.ReadWriter
+
+private[androidlib] object AndroidModule {
+
+  /**
+   * Extracts local archives with coursier's [[ArchiveCache]], returning the
+   * directory each archive was extracted to, in the same order.
+   */
+  def extractArchives(
+      archiveCache: ArchiveCache[coursier.util.Task],
+      archives: Seq[os.Path]
+  ): Seq[os.Path] = {
+    archives.map { archive =>
+      // escape `!` whcih ArchiveCache uses to address files within archives
+      val url = archive.toNIO.toUri.toASCIIString.replace("!", "%21")
+      archiveCache.get(coursier.util.Artifact(url)).unsafeRun()(using archiveCache.cache.ec) match {
+        case Right(dir) => os.Path(dir)
+        case Left(err) =>
+          throw new Exception(s"Failed to extract $archive: ${err.getMessage}", err)
+      }
+    }
+  }
+}
