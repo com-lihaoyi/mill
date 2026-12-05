@@ -5413,6 +5413,7 @@ pages = [{"l":"index.html#","e":false,"i":"","n":"Mill","t":"Mill","d":"","k":"s
 {"l":"mill/scalalib/ScalaModule.html#scalacPluginMvnDeps-0","e":false,"i":"","n":"scalacPluginMvnDeps","t":"scalacPluginMvnDeps: Simple[Seq[Dep]]","d":"mill.scalalib.ScalaModule","k":"def","x":""},
 {"l":"mill/scalalib/ScalaModule$ScalaTests.html#","e":false,"i":"","n":"ScalaTests","t":"ScalaTests extends JavaTests, ScalaModule","d":"mill.scalalib.ScalaModule","k":"trait","x":""},
 {"l":"mill/scalalib/ScalaNightlyModule.html#","e":false,"i":"","n":"ScalaNightlyModule","t":"ScalaNightlyModule extends ScalaModule","d":"mill.scalalib","k":"trait","x":""},
+{"l":"mill/scalalib/ScalaNightlyModule.html#availableScalaNightlyVersions-0","e":false,"i":"","n":"availableScalaNightlyVersions","t":"availableScalaNightlyVersions: Simple[Seq[String]]","d":"mill.scalalib.ScalaNightlyModule","k":"def","x":""},
 {"l":"mill/scalalib/ScalaNightlyModule.html#scalaNightlyVersion-0","e":false,"i":"","n":"scalaNightlyVersion","t":"scalaNightlyVersion: Simple[String]","d":"mill.scalalib.ScalaNightlyModule","k":"def","x":""},
 {"l":"mill/scalalib/ScalaNightlyModule.html#scalaNightlyVersionPrefix-0","e":false,"i":"","n":"scalaNightlyVersionPrefix","t":"scalaNightlyVersionPrefix: Simple[String]","d":"mill.scalalib.ScalaNightlyModule","k":"def","x":""},
 {"l":"mill/scalalib/ScalaNightlyModule$.html#","e":false,"i":"","n":"ScalaNightlyModule","t":"ScalaNightlyModule","d":"mill.scalalib","k":"object","x":""},
