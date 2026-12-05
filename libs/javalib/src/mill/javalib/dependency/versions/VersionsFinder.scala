@@ -71,7 +71,10 @@ private[dependency] object VersionsFinder {
       val cacheCustom = javaModule.coursierCacheCustomizer()
       val resolutionParams = javaModule.resolutionParams()
 
-      val metadataLoaders = repos.flatMap(MetadataLoaderFactory(_, offline, clock))
+      val coursierConfig = coursierConfigModule.coursierConfig()
+
+      val metadataLoaders =
+        repos.flatMap(MetadataLoaderFactory(_, offline, clock, coursierConfig.userAgent))
 
       val dependencies = (deps ++ compileMvnDeps ++ runMvnDeps ++ bomMvnDeps)
         .map(bindDependency)
@@ -88,7 +91,7 @@ private[dependency] object VersionsFinder {
         resolutionParams = resolutionParams,
         boms = Nil,
         checkGradleModules = javaModule.checkGradleModules(),
-        config = coursierConfigModule.coursierConfig()
+        config = coursierConfig
       )
 
       x.map { _ =>

@@ -3,6 +3,7 @@ package mill.main.maven
 import org.apache.maven.model.building.*
 import org.apache.maven.model.resolution.ModelResolver
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils
+import org.eclipse.aether.ConfigurationProperties
 import org.eclipse.aether.repository.{LocalRepository, RemoteRepository}
 import org.eclipse.aether.supplier.RepositorySystemSupplier
 
@@ -64,6 +65,12 @@ object Modeler {
     val builder = DefaultModelBuilderFactory().newInstance()
     val system = RepositorySystemSupplier().get()
     val session = MavenRepositorySystemUtils.newSession()
+    // Identify as Mill (and Maven Resolver, as `Aether`) when fetching POMs, as Sonatype asks tools to:
+    // https://central.sonatype.org/faq/429-tooling-provider/
+    session.setConfigProperty(
+      ConfigurationProperties.USER_AGENT,
+      mill.util.UserAgent.aether()
+    )
     session.setLocalRepositoryManager(system.newLocalRepositoryManager(session, local))
     val resolver = Resolver(system, session, remotes, context)
     val properties = Option(systemProperties).getOrElse(defaultSystemProperties(mvnWorkspace))

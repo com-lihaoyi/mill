@@ -119,7 +119,9 @@ if (-not (Test-Path -Path $MILL -PathType Leaf)) {
     }
     Write-Output "Downloading mill $MILL_VERSION from $DOWNLOAD_URL ..."
 
-    Invoke-WebRequest -Uri $DOWNLOAD_URL -OutFile $MILL
+    # Identify ourselves rather than send PowerShell's generic User-Agent, which Maven Central throttles
+    # https://central.sonatype.org/faq/429-tooling-provider/#identify-your-tool-in-the-user-agent
+    Invoke-WebRequest -Uri $DOWNLOAD_URL -OutFile $MILL -UserAgent 'mill.ps1 Invoke-WebRequest'
 }
 
 $MILL_MAIN_CLI = $Env:MILL_MAIN_CLI ?? $PSCommandPath
