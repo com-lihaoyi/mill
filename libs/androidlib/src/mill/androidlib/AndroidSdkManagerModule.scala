@@ -12,7 +12,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 import scala.util.Properties.{isLinux, isMac, isWin}
 import scala.util.boundary
-import scala.xml.XML
+import scala.xml.{Elem, XML}
 
 /**
  * A worker that executes one thing at a time, using the provided lock.
@@ -72,7 +72,7 @@ trait AndroidSdkManagerModule extends Module {
 
   private def isLicenseAccepted(
       sdkPath: os.Path,
-      repositoryXml: os.Path,
+      repositoryXml: Elem,
       packageName: String
   ): Boolean = {
     val (licenseName, licenseHash) = licenseForPackage(repositoryXml, packageName)
@@ -80,16 +80,15 @@ trait AndroidSdkManagerModule extends Module {
     os.exists(licenseFile) && os.isFile(licenseFile) && os.read(licenseFile).contains(licenseHash)
   }
 
-  private def licenseForPackage(repositoryXml: os.Path, packageName: String): (String, String) = {
-    val repositoryInfo = XML.loadFile(repositoryXml.toIO)
-    val remotePackage = (repositoryInfo \ "remotePackage")
+  private def licenseForPackage(repositoryXml: Elem, packageName: String): (String, String) = {
+    val remotePackage = (repositoryXml \ "remotePackage")
       .filter(_ \@ "path" == packageName)
       .headOption
       .getOrElse {
-        sys.error(s"Couldn't find package $packageName in repository info at ${repositoryXml}")
+        sys.error(s"Couldn't find package $packageName in repository info")
       }
     val licenseName = (remotePackage \ "uses-license").head \@ "ref"
-    val licenseText = (repositoryInfo \ "license")
+    val licenseText = (repositoryXml \ "license")
       .filter(_ \@ "id" == licenseName)
       .text
       .replaceAll(
@@ -104,11 +103,9 @@ trait AndroidSdkManagerModule extends Module {
   }
 
   /** Downloads the remote SDK repository metadata */
-  private def fetchRepositoryXml(remotePackagesUrl: String)(using TaskCtx): os.Path = {
+  private def fetchRepositoryXml(remotePackagesUrl: String)(using TaskCtx): Elem = {
     if (Task.offline) Task.fail("Can't fetch remote repositories in offline mode.")
-    val repositoryFile = Task.dest / "repository.xml"
-    os.write.over(repositoryFile, requests.get(remotePackagesUrl).bytes, createFolders = true)
-    repositoryFile
+    XML.loadString(requests.get(remotePackagesUrl).text())
   }
 
   private def sha1 = MessageDigest.getInstance("sha1")
