@@ -19,7 +19,9 @@ import scala.jdk.CollectionConverters.*
 import scala.util.Try
 import scala.util.chaining.scalaUtilChainingOps
 import mill.api.daemon.internal.bsp.{
+  BspJavaModuleApi,
   BspModuleApi,
+  BspRunModuleApi,
   BspServerResult,
   JvmBuildTarget,
   ScalaBuildTarget
@@ -141,10 +143,12 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
       originId = ""
     ) { (ctx, _) =>
       val depsIds = ctx.module match {
-        case jm: JavaModuleApi =>
+        case ModuleAdapter[JavaModuleDepsApi](jm) =>
           (jm.recursiveModuleDeps ++ jm.compileModuleDepsChecked)
             .distinct
-            .collect { case bm: BspModuleApi => ctx.state.bspIdByModule(bm) }
+            .collect {
+              case ModuleAdapter[BspModuleApi](bm) => ctx.state.bspIdByModule(bm)
+            }
         case _ => Seq()
       }
       val data = ctx.value match {
@@ -199,7 +203,9 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
 
     handlerTasks(
       targetIds = _ => sourcesParams.getTargets.asScala,
-      tasks = { case module: JavaModuleApi => module.bspJavaModule().bspBuildTargetSources },
+      tasks = {
+        case ModuleAdapter[BspJavaModuleApi](module) => module.bspBuildTargetSources
+      },
       requestDescription =
         s"Getting sources of ${sourcesParams.getTargets.asScala.map(_.getUri).mkString(", ")}",
       originId = ""
@@ -227,9 +233,12 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
       : CompletableFuture[InverseSourcesResult] = {
     handlerEvaluators() { (state, logger) =>
       val tasksEvaluators = state.bspModulesIdList.collect {
-        case (id, (m: JavaModuleApi, ev)) =>
+        case (id, (ModuleAdapter[BspJavaModuleApi](m), ev)) =>
           (
-            result = m.bspJavaModule().bspBuildTargetInverseSources(id, p.getTextDocument.getUri),
+            result = m.bspBuildTargetInverseSources(
+              id,
+              p.getTextDocument.getUri
+            ),
             evaluator = ev
           )
       }
@@ -256,7 +265,10 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
       : CompletableFuture[DependencySourcesResult] =
     handlerTasks(
       targetIds = _ => p.getTargets.asScala,
-      tasks = { case m: JavaModuleApi => m.bspJavaModule().bspBuildTargetDependencySources },
+      tasks = {
+        case ModuleAdapter[BspJavaModuleApi](m) =>
+          m.bspBuildTargetDependencySources
+      },
       requestDescription =
         s"Getting dependency sources of ${p.getTargets.asScala.map(_.getUri).mkString(", ")}",
       originId = ""
@@ -272,7 +284,9 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
       : CompletableFuture[DependencyModulesResult] =
     handlerTasks(
       targetIds = _ => params.getTargets.asScala,
-      tasks = { case m: JavaModuleApi => m.bspJavaModule().bspBuildTargetDependencyModules },
+      tasks = {
+        case ModuleAdapter[BspJavaModuleApi](m) => m.bspBuildTargetDependencyModules
+      },
       requestDescription = "Getting external dependencies of {}",
       originId = ""
     ) { (ctx, _) =>
@@ -293,7 +307,9 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
   override def buildTargetResources(p: ResourcesParams): CompletableFuture[ResourcesResult] =
     handlerTasks(
       targetIds = _ => p.getTargets.asScala,
-      tasks = { case m: JavaModuleApi => m.bspJavaModule().bspBuildTargetResources },
+      tasks = {
+        case ModuleAdapter[BspJavaModuleApi](m) => m.bspBuildTargetResources
+      },
       requestDescription = "Getting resources of {}",
       originId = ""
     ) { (ctx, _) =>
@@ -315,10 +331,11 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
       val compileTasksEvs = p.getTargets.asScala.distinct.map(state.bspModulesById).collect {
         case (m: SemanticDbJavaModuleApi, ev) if sessionInfo.clientWantsSemanticDb =>
           ((m, m.bspBuildTargetCompileSemanticDb), ev)
-        case (m: JavaModuleApi, ev) => (
+        case (m @ ModuleAdapter[JavaModuleBspCompileApi](jm), ev) =>
+          (
             (
               m,
-              m.bspBuildTargetCompile(sessionInfo.clientType.mergeResourcesIntoClasses)
+              jm.bspBuildTargetCompile(sessionInfo.clientType.mergeResourcesIntoClasses)
             ),
             ev
           )
@@ -392,15 +409,16 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
 
   override def buildTargetRun(runParams: RunParams): CompletableFuture[RunResult] =
     handlerEvaluators() { (state, logger) =>
-      val (runModule, ev) = Seq(runParams.getTarget).map(state.bspModulesById).collectFirst {
-        case (m: RunModuleApi, ev) => (m, ev)
-      }.get
+      val (module, runModule, ev) =
+        Seq(runParams.getTarget).map(state.bspModulesById).collectFirst {
+          case (m @ ModuleAdapter[BspRunModuleApi](rm), ev) => (m, rm, ev)
+        }.get
 
       val args = Option(runParams.getArguments).map(_.asScala.toSeq).getOrElse(Seq.empty[String])
-      val runTask = runModule.bspRunModule().bspRun(args)
+      val runTask = runModule.bspRun(args)
       val runResult = evaluate(
         ev,
-        s"Running ${runModule.bspDisplayName}",
+        s"Running ${module.bspDisplayName}",
         Seq(runTask),
         logger,
         Utils.getBspLoggedReporterPool(runParams.getOriginId, state.bspIdByModule, client)
@@ -580,8 +598,8 @@ trait MillBspEndpoints extends BuildServer with MillTestBuildServer with Endpoin
     handlerEvaluators() { (state, logger) =>
       val tasksEvs = state.bspModulesIdList
         .collectFirst {
-          case (_, (m: JavaModuleApi, ev)) =>
-            Seq(((m, m.bspJavaModule().bspLoggingTest), ev))
+          case (_, (m @ ModuleAdapter[BspJavaModuleApi](jm), ev)) =>
+            Seq(((m, jm.bspLoggingTest), ev))
         }
         .getOrElse {
           sys.error("No BSP build target available")

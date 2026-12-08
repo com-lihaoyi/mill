@@ -1,6 +1,8 @@
 package mill.api.daemon.internal.idea
 
-trait GenIdeaModuleApi {
+import mill.api.daemon.internal.ModuleApi
+
+trait GenIdeaModuleApi extends ModuleApi {
 
   def skipIdea: Boolean
 

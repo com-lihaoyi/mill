@@ -29,7 +29,7 @@ object BspWorkerImpl {
     try {
       val executor = createJsonrpcExecutor()
       lazy val millServer
-          : MillBuildServer & EndpointsJvm & EndpointsJava & EndpointsScala =
+          : MillBuildServer & EndpointsJvm & EndpointsJava & EndpointsScala & MillBspEndpoints =
         new MillBuildServer(
           topLevelProjectRoot = topLevelBuildRoot,
           bspVersion = Constants.bspProtocolVersion,

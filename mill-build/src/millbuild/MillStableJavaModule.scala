@@ -116,7 +116,14 @@ trait MillStableJavaModule extends MillPublishJavaModule with Mima {
     ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.defaultUserAgent"),
     ProblemFilter.exclude[DirectMissingMethodProblem](
       "mill.util.CoursierConfig.defaultUserAgent$default$1"
-    )
+    ),
+    // internal APIs
+    ProblemFilter.exclude[Problem]("mill.api.daemon.internal.eclipse.*"),
+    // internal APIs
+    ProblemFilter.exclude[Problem]("mill.api.daemon.internal.idea.*"),
+    // Added method with default-impl, assumed almost safe, since final module objects will be compiled against the new version.
+    ProblemFilter.exclude[ReversedMissingMethodProblem]("mill.javalib.JavaModule.mill$javalib$JavaModule$$super$adaptTo"),
+    ProblemFilter.exclude[ReversedMissingMethodProblem]("mill.javalib.RunModule.mill$javalib$RunModule$$super$adaptTo")
   )
 
   def mimaPreviousVersions: T[Seq[String]] = Settings.mimaBaseVersions
