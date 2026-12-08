@@ -4,6 +4,7 @@ import ch.epfl.scala.bsp4j.BuildTargetIdentifier
 import mill.api.daemon.internal.bsp.BspModuleApi
 import mill.api.daemon.internal.{
   BaseModuleApi,
+  BspScriptOptions,
   EvaluatorApi,
   JavaModuleApi,
   MillBuildRootModuleApi,
@@ -65,20 +66,24 @@ class BspEvaluators(
 
   lazy val nonScriptSources: Seq[os.SubPath] = extractInputPaths(_.bspBuildTargetSources)
   lazy val nonScriptResources: Seq[os.SubPath] = extractInputPaths(_.bspBuildTargetResources)
-  lazy val bspScriptIgnore: Seq[String] = MillBuildRootModuleApi.bspScriptIgnore(evaluators)
+  lazy val bspScriptOptions: BspScriptOptions = MillBuildRootModuleApi.bspScriptOptions(evaluators)
 
   private lazy val snapshot: Snapshot = {
-    val scriptModules = evaluators.headOption
-      .map(eval =>
-        ScriptModuleDiscovery.discover(
-          eval,
-          bspScriptIgnore,
-          nonScriptSources,
-          nonScriptResources,
-          debug
+    val scriptModules = if (bspScriptOptions.enabled) {
+      evaluators.headOption
+        .map(eval =>
+          ScriptModuleDiscovery.discover(
+            eval,
+            bspScriptOptions.scriptIgnoreAll,
+            nonScriptSources,
+            nonScriptResources,
+            debug
+          )
         )
-      )
-      .getOrElse(Seq.empty)
+        .getOrElse(Seq.empty)
+    } else {
+      Seq.empty
+    }
 
     val modulesIdList = bspModulesIdList0 ++ scriptModules
     val modulesById = modulesIdList.toMap

@@ -1,14 +1,12 @@
 package mill.meta
 
 import mill.*
-import mill.api.daemon.internal.internal
+import mill.api.daemon.internal.{BspScriptOptions, CliImports, MillBuildRootModuleApi, internal}
 import mill.api.{Discover, PathRef, Result, Task}
 import mill.api.internal.RootModule
 import mill.scalalib.{DepSyntax, ScalaModule}
 import mill.javalib.api.{CompilationResult, Versions}
 import mill.util.{BuildInfo, MainRootModule}
-import mill.api.daemon.internal.CliImports
-import mill.api.daemon.internal.MillBuildRootModuleApi
 
 /**
  * Lightweight root module for script-only projects (no build.mill).
@@ -19,7 +17,15 @@ trait BootstrapRootModule()(using
     rootModuleInfo: RootModule.Info
 ) extends ScalaModule with MillBuildRootModuleApi with mill.util.MainModule {
 
-  def bspScriptIgnoreAll: T[Seq[String]] = bspScriptIgnoreDefault() ++ bspScriptIgnore()
+  // `core.api.daemon` deliberately has no dependencies (not even upickle), so the
+  // ReadWriter that makes `BspScriptOptions` usable as a task result lives here.
+  private given upickle.default.ReadWriter[BspScriptOptions] = upickle.default.macroRW
+
+  def bspScriptOptions: T[BspScriptOptions] = Task {
+    val ignoredScripts = bspScriptIgnoreDefault() ++ bspScriptIgnore()
+    val enabled = bspEnableScriptScan()
+    BspScriptOptions(enabled, ignoredScripts)
+  }
 
   /**
    * Default set of BSP ignores, meant to catch the common case of `.java`, `.scala`, `.sc`, or `.kt`
@@ -29,6 +35,8 @@ trait BootstrapRootModule()(using
   def bspScriptIgnoreDefault: T[Seq[String]] = MillBuildRootModuleApi.defaultBspScriptIgnore
 
   def bspScriptIgnore: T[Seq[String]] = Nil
+
+  def bspEnableScriptScan: T[Boolean] = true
 
   override def bspDisplayName0: String = rootModuleInfo
     .projectRoot
