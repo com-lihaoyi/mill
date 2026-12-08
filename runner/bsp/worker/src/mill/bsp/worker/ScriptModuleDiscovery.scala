@@ -21,6 +21,43 @@ private[worker] object ScriptModuleDiscovery {
       nonScriptResources: Seq[os.SubPath],
       debug: (() => String) => Unit
   ): Seq[(BuildTargetIdentifier, (BspModuleApi, EvaluatorApi))] = {
+    val ignore = ignorePathRules(bspScriptIgnore, nonScriptSources, nonScriptResources, debug)
+
+    // Convert Scala function to Function2 for reflection (String, Boolean) => Boolean
+    val function2Class = eval.getClass.getClassLoader.loadClass("scala.Function2")
+
+    // Reflectively load and call `ScriptModuleInit.discoverAndInstantiateScriptModules`
+    // from the evaluator's classloader
+    val result = eval
+      .scriptModuleInit
+      .getClass
+      .getMethod(
+        "discoverAndInstantiateScriptModules",
+        eval.getClass
+          .getClassLoader
+          .loadClass("mill.api.Evaluator"),
+        function2Class
+      )
+      .invoke(eval.scriptModuleInit, eval, ignore)
+      .asInstanceOf[Seq[(java.nio.file.Path, mill.api.Result[BspModuleApi])]]
+
+    result.flatMap {
+      case (scriptPath: java.nio.file.Path, mill.api.Result.Success(module: BspModuleApi)) =>
+        Some((BuildTargetIdentifier(Utils.sanitizeUri(scriptPath)), (module, eval)))
+      case (scriptPath: java.nio.file.Path, f: mill.api.Result.Failure) =>
+        debug(() =>
+          s"Failed to instantiate script module for BSP: $scriptPath failed with ${f.error}"
+        )
+        None
+    }
+  }
+
+  private[mill] def ignorePathRules(
+      bspScriptIgnore: Seq[String],
+      nonScriptSources: Seq[os.SubPath],
+      nonScriptResources: Seq[os.SubPath],
+      debug: (() => String) => Unit
+  ): (relativePath: String, isDirectory: Boolean) => Boolean = {
 
     // Create IgnoreNode from bspScriptIgnore patterns
     val ignoreRules = bspScriptIgnore
@@ -78,33 +115,6 @@ private[worker] object ScriptModuleDiscovery {
         }
       }
     }
-
-    // Convert Scala function to Function2 for reflection (String, Boolean) => Boolean
-    val function2Class = eval.getClass.getClassLoader.loadClass("scala.Function2")
-
-    // Reflectively load and call `ScriptModuleInit.discoverAndInstantiateScriptModules`
-    // from the evaluator's classloader
-    val result = eval
-      .scriptModuleInit
-      .getClass
-      .getMethod(
-        "discoverAndInstantiateScriptModules",
-        eval.getClass
-          .getClassLoader
-          .loadClass("mill.api.Evaluator"),
-        function2Class
-      )
-      .invoke(eval.scriptModuleInit, eval, skipPath)
-      .asInstanceOf[Seq[(java.nio.file.Path, mill.api.Result[BspModuleApi])]]
-
-    result.flatMap {
-      case (scriptPath: java.nio.file.Path, mill.api.Result.Success(module: BspModuleApi)) =>
-        Some((BuildTargetIdentifier(Utils.sanitizeUri(scriptPath)), (module, eval)))
-      case (scriptPath: java.nio.file.Path, f: mill.api.Result.Failure) =>
-        debug(() =>
-          s"Failed to instantiate script module for BSP: $scriptPath failed with ${f.error}"
-        )
-        None
-    }
+    skipPath
   }
 }
