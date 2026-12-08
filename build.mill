@@ -39,9 +39,26 @@ def millVersion: T[String] = Task.Input {
   else vcsState.format()
 }
 
+/**
+ * The `User-Agent` this build sends to Maven Central, e.g. `Mill/1.4 (https://github.com/com-lihaoyi/mill)`,
+ * the same as Mill's own (`mill.util.UserAgent`, which isn't accessible here), `mill.http.agent` included.
+ * It's derived from the version of the Mill running this build, as that's the tool sending the requests.
+ */
+def millUserAgent(): String = sys.props.getOrElse(
+  "mill.http.agent", {
+    val version = """\d+\.\d+""".r.findPrefixOf(mill.api.BuildInfo.millVersion).fold("")("/" + _)
+    s"Mill$version (${Settings.projectUrl})"
+  }
+)
+
 def latestUnstableVersion = Task.Input {
   val mavenMetadataXml = requests
-    .get("https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/maven-metadata.xml")
+    .get(
+      "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/maven-metadata.xml",
+      // Identify ourselves rather than send requests-scala's generic User-Agent, as Maven Central asks
+      // https://central.sonatype.org/faq/429-tooling-provider/#identify-your-tool-in-the-user-agent
+      headers = Map("User-Agent" -> millUserAgent())
+    )
     .text()
 
   val xml = scala.xml.XML.loadString(mavenMetadataXml)

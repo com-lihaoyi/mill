@@ -70,7 +70,9 @@ trait CoursierConfigModule extends Module {
 
   private val envVars = entries.map(_.envName).toSet
   private val propNames =
-    entries.map(_.propName).toSet + mill.util.CoursierConfig.userAgentProperty
+    entries.map(_.propName).toSet +
+      mill.util.CoursierConfig.userAgentProperty +
+      mill.util.UserAgent.property
 
   extension (entry: EnvEntry)
     private def readFrom(env: Map[String, String], props: Map[String, String]): EnvValues =

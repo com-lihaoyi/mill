@@ -16,13 +16,19 @@ object CoursierConfigTests extends TestSuite {
       test("default") {
         val agent = CoursierConfig.defaultUserAgent(props = Map.empty)
         assert(agent == CoursierConfig.userAgent(BuildInfo.millVersion, BuildInfo.coursierVersion))
-        assert(agent.startsWith("Mill"))
+        assert(agent.startsWith(UserAgent(props = Map.empty) + " Coursier"))
         assert(!agent.contains(". "))
       }
-      test("javaPropertyOverride") {
+      test("coursierPropertyReplacesCoursierToken") {
         val agent =
           CoursierConfig.defaultUserAgent(props = Map("coursier.http.agent" -> "Custom/1.0"))
-        assert(agent == "Custom/1.0")
+        assert(agent == s"${UserAgent(props = Map.empty)} Custom/1.0")
+      }
+      test("millPropertyReplacesWholeAgent") {
+        val agent = CoursierConfig.defaultUserAgent(props =
+          Map("coursier.http.agent" -> "Custom/1.0", "mill.http.agent" -> "Whole/2.0")
+        )
+        assert(agent == "Whole/2.0")
       }
       test("defaultConfig") {
         assert(CoursierConfig.default().userAgent == Some(CoursierConfig.defaultUserAgent()))

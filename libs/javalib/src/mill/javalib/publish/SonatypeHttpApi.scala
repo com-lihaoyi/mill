@@ -5,7 +5,7 @@ import java.util.Base64
 import scala.annotation.tailrec
 import scala.concurrent.duration.*
 
-import mill.api.BuildInfo
+import mill.util.UserAgent
 import requests.BaseSession
 import ujson.ParseException
 import requests.Session
@@ -20,7 +20,10 @@ class SonatypeHttpApi(
     readTimeout = readTimeout,
     connectTimeout = connectTimeout,
     maxRedirects = 0,
-    check = false
+    check = false,
+    // Sent with every request, artifact uploads included, as Sonatype asks tools to identify
+    // themselves: https://central.sonatype.org/faq/429-tooling-provider/
+    headers = BaseSession.defaultHeaders + ("User-Agent" -> UserAgent())
   )
 
   private val base64Creds = base64(credentials)
@@ -28,8 +31,7 @@ class SonatypeHttpApi(
   private val commonHeaders = Seq(
     "Authorization" -> s"Basic $base64Creds",
     "Accept" -> "application/json",
-    "Content-Type" -> "application/json",
-    "User-Agent" -> s"mill-${BuildInfo.millVersion}${BaseSession.defaultHeaders.get("User-Agent").map(" (" + _ + ")").getOrElse("")}"
+    "Content-Type" -> "application/json"
   )
 
   // https://oss.sonatype.org/nexus-staging-plugin/default/docs/path__staging_profiles.html
