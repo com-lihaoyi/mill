@@ -15,6 +15,11 @@ trait GenIdeaAndroidModule extends mill.javalib.idea.GenIdeaModule {
       ++ javaModuleRef().androidUnpackedAarMvnDeps().flatMap(_.classesJar)
   }
 
+  /** Reuses the sources resolution of [[AndroidModule.bspMvnDependencySources]]. */
+  override private[mill] def externalSources = Task {
+    javaModuleRef().bspMvnDependencySources()
+  }
+
   /**
    * Generated R.java sources are not passed to [[AndroidModule.generatedSources]],
    * but they should still be passed down to the IDE for correct source navigation.
