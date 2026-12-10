@@ -22,6 +22,9 @@ BSP import is the recommended default for most projects:
 Some advanced Android/Kotlin IDE features are not always fully supported via BSP.
 In particular, if you rely on Jetpack Compose IDE highlighting/support,
 switch to the generated IntelliJ project files import described below.
+
+In IntelliJ's BSP import, AAR dependencies also have no sources and show up as `classes__1`,
+`classes__2`, etc. The generated IntelliJ project files (or other BSP clients, like Metals), don't have this issue.
 ====
 
 To use BSP, import the project in IntelliJ IDEA / Android Studio via BSP

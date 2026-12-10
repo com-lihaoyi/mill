@@ -9,6 +9,7 @@ import mill.androidlib.manifestmerger.AndroidManifestMerger
 import mill.androidlib.bsp.BspAndroidModule
 import mill.androidlib.idea.GenIdeaAndroidModule
 import mill.api.daemon.internal.bsp.BspBuildTarget
+import mill.api.daemon.internal.{EvaluatorApi, internal}
 import mill.api.{ModuleRef, PathRef, Task}
 import mill.javalib.*
 import mill.javalib.api.CompilationResult
@@ -398,6 +399,19 @@ trait AndroidModule extends JavaModule { outer =>
     extractAarFiles(androidAarMvnDeps().map(_.path), androidAarArchiveCache())
   }
 
+  /** Same resolution as [[resolvedMvnDeps]], so sources match the classpath versions. */
+  override def bspMvnDependencySources: T[Seq[PathRef]] = Task {
+    resolvedMvnDeps0(sources = true)()
+  }
+
+  /** [[compileClasspath]], so BSP clients get the AARs' `classes.jar`s instead of the `.aar` files. */
+  @internal
+  override def bspCompileClasspath(
+      needsToMergeResourcesIntoCompileDest: Boolean
+  ) = Task.Anon { (_: EvaluatorApi) =>
+    compileClasspath().map(pr => sanitizeUri(pr.path))
+  }
+
   def androidResolvedCompileMvnDeps: T[Seq[PathRef]] = Task {
     defaultResolver().classpath(compileMvnDeps())
   }
@@ -493,7 +507,6 @@ trait AndroidModule extends JavaModule { outer =>
       UnpackedDep(
         name = aarFile.baseName,
         classesJar = pathOption(extractDir / "classes.jar"),
-        sourcesJar = None,
         repackagedJars = listFiles(extractDir / "libs", "jar"),
         proguardRules = pathOption(extractDir / "proguard.txt"),
         androidResources = pathOption(extractDir / "res"),
