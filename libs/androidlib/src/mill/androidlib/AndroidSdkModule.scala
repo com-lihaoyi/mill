@@ -74,15 +74,6 @@ trait AndroidSdkModule extends Module {
   }
 
   /**
-   * Specifies the Android platform version (e.g., `android-37.0`).
-   * Defaults to the major version of [[buildToolsVersion]].
-   */
-  def platformsVersion: T[String] = Task {
-    val apiLevel = buildToolsVersion().split('.').head.toInt
-    if (apiLevel <= 36) s"android-$apiLevel" else s"android-$apiLevel.0"
-  }
-
-  /**
    * Specifies the version of the Command Line Tools to be used.
    */
   def cmdlineToolsVersion: T[String] = Task {
@@ -119,23 +110,8 @@ trait AndroidSdkModule extends Module {
     }
   }
 
-  def remoteReposInfo: Task[PathRef] = Task.Anon {
-    val repositoryFile = Task.dest / "repository.xml"
-    if (Task.offline) Task.fail("Can't fetch remote repositories in offline mode.")
-    else {
-      // shouldn't be persistent, allow it to be re-downloaded again.
-      // it will be called only if some packages are not installed.
-      os.write.over(
-        repositoryFile,
-        requests.get(remotePackagesUrl).bytes,
-        createFolders = true
-      )
-      PathRef(repositoryFile)
-    }
-  }
-
   /**
-   * Installs the necessary Android SDK components such as platform-tools, build-tools, and Android platforms
+   * Installs the necessary Android SDK components such as platform-tools and build-tools
    * via the [[androidSdkManagerModule]] that handles parallel installations (in Mill's context).
    *
    * For more details on the `sdkmanager` tool, refer to:
@@ -146,12 +122,21 @@ trait AndroidSdkModule extends Module {
       sdkPath = sdkPath,
       cmdlineToolsComponents = cmdlineTools,
       buildToolsVersion = buildToolsVersion,
-      platformsVersion = platformsVersion,
-      remoteReposInfo = remoteReposInfo,
-      autoAcceptLicenses = autoAcceptLicenses,
-      installPlatformSources = installPlatformSources
+      remotePackagesUrl = remotePackagesUrl,
+      autoAcceptLicenses = autoAcceptLicenses
     )()
   }
+
+  /** Installs the given Android platform */
+  def installAndroidPlatform(platformsVersion: Task[String]): Task[AndroidPlatformComponents] =
+    androidSdkManagerModule().installAndroidPlatform(
+      sdkPath = sdkPath,
+      cmdlineToolsComponents = cmdlineTools,
+      platformsVersion = platformsVersion,
+      remotePackagesUrl = remotePackagesUrl,
+      autoAcceptLicenses = autoAcceptLicenses,
+      installPlatformSources = installPlatformSources
+    )
 
   /**
    * Provides the path for the Cmdline Tools, which is essential for managing Android SDK components
@@ -161,24 +146,9 @@ trait AndroidSdkModule extends Module {
     androidSdkManagerModule().cmdlineTools(
       sdkPath = sdkPath,
       cmdlineToolsVersion = cmdlineToolsVersion,
-      remoteReposInfo = remoteReposInfo,
+      remotePackagesUrl = remotePackagesUrl,
       autoAcceptLicenses = autoAcceptLicenses
     )()
-  }
-
-  /**
-   * Provides all the Android libraries classpaths, including `android.jar` and other necessary files,
-   * for the Android R8 tool.
-   */
-  def androidLibsClasspaths: T[Seq[PathRef]] = Task {
-    androidSdk().libs
-  }
-
-  /**
-   * Provides the path to the `android.jar` file, necessary for compiling Android apps.
-   */
-  def androidJarPath: T[PathRef] = Task {
-    androidSdk().androidJar
   }
 
   /**

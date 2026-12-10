@@ -8,6 +8,7 @@ import mill.androidlib.manifestmerger.AndroidManifestMerger
 import mill.androidlib.bsp.BspAndroidModule
 import mill.androidlib.idea.GenIdeaAndroidModule
 import mill.api.daemon.internal.bsp.BspBuildTarget
+import mill.api.daemon.internal.{EvaluatorApi, internal}
 import mill.api.{ModuleRef, PathRef, Task}
 import mill.javalib.*
 import mill.javalib.api.CompilationResult
@@ -114,6 +115,20 @@ trait AndroidModule extends JavaModule { outer =>
    * See [[https://developer.android.com/guide/topics/manifest/uses-sdk-element.html#target]] for more details.
    */
   def androidTargetSdk: T[Int] = androidCompileSdk
+
+  /**
+   * Specifies the Android platform version (e.g., `android-37.0`).
+   * Defaults to [[androidCompileSdk]].
+   */
+  def androidPlatformsVersion: T[String] = Task {
+    val apiLevel = androidCompileSdk()
+    if (apiLevel <= 36) s"android-$apiLevel" else s"android-$apiLevel.0"
+  }
+
+  /** Installs the [[androidPlatformsVersion]] platform */
+  def androidPlatform: T[AndroidPlatformComponents] = Task {
+    androidSdkModule().installAndroidPlatform(androidPlatformsVersion)()
+  }
 
   /**
    * The version name of the application. Default is "1.0".
@@ -318,7 +333,7 @@ trait AndroidModule extends JavaModule { outer =>
    * Adds the Android SDK JAR file to the classpath during the compilation process.
    */
   override def unmanagedClasspath: T[Seq[PathRef]] = Task {
-    Seq(androidSdkModule().androidJarPath())
+    Seq(androidPlatform().androidJar)
   }
 
   /**
@@ -329,10 +344,20 @@ trait AndroidModule extends JavaModule { outer =>
     super.compileClasspath()
   }
 
+  /** The `android.jar`s of module dependencies that differ from this module's */
+  def androidModuleDepsPlatformJars: T[Seq[PathRef]] = Task {
+    Task.traverse((transitiveModuleCompileModuleDeps ++ transitiveModuleRunModuleDeps).distinct) {
+      case m: AndroidModule =>
+        Task.Anon(Seq(m.androidPlatform().androidJar))
+      case _ =>
+        Task.Anon(Seq.empty[PathRef])
+    }().flatten.filter(_ != androidPlatform().androidJar)
+  }
+
   private def androidDepsClasspath: T[Seq[PathRef]] = Task {
-    (androidOriginalCompileClasspath().filter(_.path.ext != "aar") ++ androidResolvedMvnDeps()).map(
-      _.path
-    ).distinct.map(PathRef(_))
+    (androidOriginalCompileClasspath().filter(_.path.ext != "aar") ++ androidResolvedMvnDeps())
+      .filterNot(androidModuleDepsPlatformJars().contains)
+      .map(_.path).distinct.map(PathRef(_))
   }
 
   /**
@@ -342,6 +367,15 @@ trait AndroidModule extends JavaModule { outer =>
     // TODO process metadata shipped with Android libs. It can have some rules with Target SDK, for example.
     // TODO support baseline profiles shipped with Android libs.
     androidDepsClasspath() ++ androidTransitiveLibRClasspath() ++ androidTransitiveModuleRClasspath()
+  }
+
+  @internal
+  override def bspCompileClasspath(
+      needsToMergeResourcesIntoCompileDest: Boolean
+  ) = Task.Anon { (ev: EvaluatorApi) =>
+    compileClasspath().map(
+      _.path
+    ).map(UnresolvedPath.ResolvedPath(_)).map(_.resolve(os.Path(ev.outPathJava))).map(sanitizeUri)
   }
 
   /**
@@ -360,9 +394,9 @@ trait AndroidModule extends JavaModule { outer =>
    * @return
    */
   override def runClasspath: T[Seq[PathRef]] = Task {
-    (super.runClasspath().filter(_.path.ext != "aar") ++ androidResolvedRunMvnDeps()).map(
-      _.path
-    ).distinct.map(PathRef(_))
+    (super.runClasspath().filter(_.path.ext != "aar") ++ androidResolvedRunMvnDeps())
+      .filterNot(androidModuleDepsPlatformJars().contains)
+      .map(_.path).distinct.map(PathRef(_))
   }
 
   /**
@@ -824,7 +858,7 @@ trait AndroidModule extends JavaModule { outer =>
 
     val linkArgs = Seq(
       "-I",
-      androidSdkModule().androidJarPath().path.toString,
+      androidPlatform().androidJar.path.toString,
       "--manifest",
       androidMergedManifest().path.toString,
       "--custom-package",
@@ -927,13 +961,13 @@ trait AndroidModule extends JavaModule { outer =>
 
   def androidPackagedDeps: T[Seq[PathRef]] = Task {
     (androidResolvedRunMvnDeps() ++ androidRepackagedDeps())
-      .filter(_ != androidSdkModule().androidJarPath())
+      .filter(_ != androidPlatform().androidJar)
       .filter(_.path.ext == "jar")
   }
 
   /** Additional library classes provided */
   def libraryClassesPaths: T[Seq[PathRef]] = Task {
-    androidSdkModule().androidLibsClasspaths()
+    androidPlatform().libs
   }
 
   /** Optional baseline profile for ART rewriting */

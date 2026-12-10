@@ -18,7 +18,6 @@ import scala.concurrent.duration.*
 import scala.jdk.OptionConverters.RichOptional
 import scala.xml.*
 import mill.api.daemon.internal.bsp.BspBuildTarget
-import mill.api.daemon.internal.EvaluatorApi
 import mill.javalib.testrunner.TestResult
 
 import scala.util.Properties.isWin
@@ -135,15 +134,6 @@ trait AndroidAppModule extends AndroidModule { outer =>
   }
 
   @internal
-  override def bspCompileClasspath(
-      needsToMergeResourcesIntoCompileDest: Boolean
-  ) = Task.Anon { (ev: EvaluatorApi) =>
-    compileClasspath().map(
-      _.path
-    ).map(UnresolvedPath.ResolvedPath(_)).map(_.resolve(os.Path(ev.outPathJava))).map(sanitizeUri)
-  }
-
-  @internal
   override def bspBuildTarget: BspBuildTarget = super.bspBuildTarget.copy(
     baseDirectory = Some((moduleDir / "src/main").toNIO),
     tags = Seq("application")
@@ -159,7 +149,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
     androidPackagedDeps()
       .filter(ref =>
         ref.path.ext == "jar" &&
-          ref != androidSdkModule().androidJarPath()
+          ref != androidPlatform().androidJar
       )
       .flatMap(ref => {
         val dest = Task.dest / ref.path.baseName
@@ -605,7 +595,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
   def androidVirtualDevice: T[AndroidVirtualDevice] = Task {
     AndroidVirtualDevice(
       deviceId = "medium_phone",
-      apiVersion = androidSdkModule().platformsVersion(),
+      apiVersion = androidPlatformsVersion(),
       architecture = androidVirtualDeviceArchitecture(),
       systemImageSource = "google_apis_playstore"
     )
@@ -995,7 +985,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
       val appCompiledFiles = appCompiledPathRefs.map(_.path.toString())
 
       val libsJarPathRefs = androidPackagedDeps()
-        .filter(_ != androidSdkModule().androidJarPath())
+        .filter(_ != androidPlatform().androidJar)
 
       val libsJarFiles = libsJarPathRefs.map(_.path.toString())
 
@@ -1011,7 +1001,7 @@ trait AndroidAppModule extends AndroidModule { outer =>
         "--output",
         outPath.toString(),
         "--lib",
-        androidSdkModule().androidJarPath().path.toString(),
+        androidPlatform().androidJar.path.toString(),
         "--min-api",
         androidMinSdk().toString,
         "--main-dex-rules",
