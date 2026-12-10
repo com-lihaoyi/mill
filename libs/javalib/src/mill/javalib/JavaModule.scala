@@ -771,10 +771,12 @@ trait JavaModule
           depManagement().iterator.toSeq.map(bindDependency()).map(_.dep)
         ).map {
           case (key, values) =>
-            val config0 =
-              if (values.config.isEmpty) cs.Configuration.compile
-              else values.config
-            (config0, values.fakeDependency(key))
+            // Leave the configuration empty, like for dependency management
+            // entries without a scope in POMs, so that coursier applies these
+            // to all configurations. If we passed compile here, coursier wouldn't
+            // apply them to the transitive dependencies of dependencies in
+            // configurations that don't extend compile, like provided (compileMvnDeps).
+            (values.config, values.fakeDependency(key))
         }
 
       cs.Project(

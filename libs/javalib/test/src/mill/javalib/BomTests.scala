@@ -379,6 +379,18 @@ object BomTests extends TestSuite {
         )
       }
 
+      object providedTransitive extends JavaModule with TestPublishModule {
+        // scalapbc depends on protobuf-java
+        // Version in depManagement should be used for the transitive dependencies
+        // of compileMvnDeps too
+        def depManagement = Seq(
+          mvn"com.google.protobuf:protobuf-java:4.28.3"
+        )
+        def compileMvnDeps = Seq(
+          mvn"com.thesamet.scalapb:scalapbc_2.13:0.9.8"
+        )
+      }
+
       object runtimeScope extends JavaModule with TestPublishModule {
         // Dep mgmt has a version for org.mvnpm.at.hpcc-js:wasm
         // This version should be taken into account in runtime deps here.
@@ -971,6 +983,14 @@ object BomTests extends TestSuite {
           modules.depMgmtScope.provided,
           "scala-parallel-collections_2.13-1.0.4.jar"
         )
+      }
+
+      test("depManagementInProvidedTransitive") - UnitTester(modules, null).scoped {
+        implicit eval =>
+          compileClasspathContains(
+            modules.depMgmtScope.providedTransitive,
+            expectedProtobufJarName
+          )
       }
 
       test("test") - UnitTester(modules, null).scoped { implicit eval =>
