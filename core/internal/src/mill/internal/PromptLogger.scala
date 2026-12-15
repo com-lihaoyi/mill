@@ -401,26 +401,27 @@ object PromptLogger {
   }
 
   /**
-   * Counts the bytes written into a pipe through [[output]] and those a pumper reports as
-   * passed on with [[pumped]], so that [[awaitPumped]] can wait until all output has arrived.
-   * An empty pipe isn't enough for that: the pumper reads a frame first and writes it after.
+   * Counts the bytes written through [[counting]] streams and those a pumper reports as
+   * passed on, so that [[awaitPumped]] can wait until all output has arrived. An empty
+   * pipe isn't enough for that: the pumper reads data first and writes it afterwards.
    */
-  private class PumpProgress(pipeOutput: OutputStream) {
+  private class PumpProgress {
     private var sent = 0L
     private var passedOn = 0L
 
-    val output: OutputStream = new OutputStream {
+    def counting(out: OutputStream): OutputStream = new OutputStream {
       override def write(b: Int): Unit = {
-        pipeOutput.write(b)
+        out.write(b)
         PumpProgress.this.synchronized { sent += 1 }
       }
       override def write(b: Array[Byte], off: Int, len: Int): Unit = {
-        pipeOutput.write(b, off, len)
+        out.write(b, off, len)
         PumpProgress.this.synchronized { sent += len }
       }
+      override def flush(): Unit = out.flush()
     }
 
-    def pumped(bytes: Int): Unit = synchronized {
+    def pumped(bytes: Long): Unit = synchronized {
       passedOn += bytes
       notifyAll()
     }
@@ -449,12 +450,12 @@ object PromptLogger {
     // stream, and also need to know when *both* streams are quiescent so that we can
     // print the prompt at the bottom
     val pipe = PipeStreams()
-    private val progress = PumpProgress(pipe.output)
-    val proxyOut = ProxyStream.Output(progress.output, ProxyStream.OUT)
-    val proxyErr = ProxyStream.Output(progress.output, ProxyStream.ERR)
+    val proxyOut = ProxyStream.Output(pipe.output, ProxyStream.OUT)
+    val proxyErr = ProxyStream.Output(pipe.output, ProxyStream.ERR)
+    private val progress = PumpProgress()
     val proxySystemStreams = SystemStreams(
-      PrintStream(proxyOut),
-      PrintStream(proxyErr),
+      PrintStream(progress.counting(proxyOut)),
+      PrintStream(progress.counting(proxyErr)),
       systemStreams0.in
     )
 
@@ -498,21 +499,11 @@ object PromptLogger {
           synchronizer
         ) {
       private var lastCharWritten = 0.toChar
-
-      // Bytes written since the last `preRead`, reported to `progress` only there,
-      // so that waiters also see the prompt re-printed below them
-      private var unreported = 0
-
-      override def preRead(src: InputStream): Unit = {
-        reprintPromptIfQuiescent(src)
-        if (unreported > 0) {
-          progress.pumped(unreported)
-          unreported = 0
-        }
-      }
+      // Reported to `progress` only in the next `preRead`, after the prompt was re-printed
+      private var unreported = 0L
 
       // Make sure we synchronize everywhere
-      private def reprintPromptIfQuiescent(src: InputStream): Unit = synchronizer.synchronized {
+      override def preRead(src: InputStream): Unit = synchronizer.synchronized {
 
         if (
           enableTicker &&
@@ -539,13 +530,15 @@ object PromptLogger {
             systemStreams0.err.flush()
           }
         }
+
+        if (unreported > 0) {
+          progress.pumped(unreported)
+          unreported = 0
+        }
       }
 
-      override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit =
-        try write0(dest, buf, end)
-        finally unreported += end + 1 // the frame's data and its one-byte header
-
-      private def write0(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
+      override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
+        unreported += end
         if (enableTicker && interactive()) {
           lastCharWritten = buf(end - 1).toChar
           synchronizer.synchronized {
