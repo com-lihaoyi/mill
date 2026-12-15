@@ -419,15 +419,35 @@ object PromptLogger {
     // stream, and also need to know when *both* streams are quiescent so that we can
     // print the prompt at the bottom
     val pipe = PipeStreams()
-    val proxyOut = ProxyStream.Output(pipe.output, ProxyStream.OUT)
-    val proxyErr = ProxyStream.Output(pipe.output, ProxyStream.ERR)
+
+    // Bytes written into the pipe, and bytes the pumper has passed on to `systemStreams0`.
+    // An empty pipe doesn't mean the output has arrived: the pumper reads a frame first
+    // and writes it afterwards, so `awaitPumperEmpty` waits for these counts to match.
+    private val progress = new Object
+    private var bytesSent = 0L
+    private var bytesPumped = 0L
+    private val countingPipeOutput = new OutputStream {
+      override def write(b: Int): Unit = {
+        pipe.output.write(b)
+        progress.synchronized { bytesSent += 1 }
+      }
+      override def write(b: Array[Byte], off: Int, len: Int): Unit = {
+        pipe.output.write(b, off, len)
+        progress.synchronized { bytesSent += len }
+      }
+    }
+
+    val proxyOut = ProxyStream.Output(countingPipeOutput, ProxyStream.OUT)
+    val proxyErr = ProxyStream.Output(countingPipeOutput, ProxyStream.ERR)
     val proxySystemStreams = SystemStreams(
       PrintStream(proxyOut),
       PrintStream(proxyErr),
       systemStreams0.in
     )
 
-    def awaitPumperEmpty(): Unit = pipe.awaitInputEmpty()
+    def awaitPumperEmpty(): Unit = progress.synchronized {
+      while (bytesPumped < bytesSent) progress.wait()
+    }
 
     @volatile var lastPromptHeight = 0
 
@@ -498,7 +518,14 @@ object PromptLogger {
         }
       }
 
-      override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
+      override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit =
+        try write0(dest, buf, end)
+        finally progress.synchronized {
+          bytesPumped += end + 1 // the frame's data and its one-byte header
+          progress.notifyAll()
+        }
+
+      private def write0(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
         if (enableTicker && interactive()) {
           lastCharWritten = buf(end - 1).toChar
           synchronizer.synchronized {
