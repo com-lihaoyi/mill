@@ -12,6 +12,8 @@ import org.bouncycastle.openpgp.operator.bc.BcKeyFingerprintCalculator
 import utest.*
 
 import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
+import java.security.Security
 import java.util.{Base64, Collections}
 
 object PgpSignerWorkerTests extends TestSuite {
@@ -47,6 +49,21 @@ object PgpSignerWorkerTests extends TestSuite {
   }
 
   val tests: Tests = Tests {
+    test("generatedKeyPair") {
+      val worker = PgpSignerWorker()
+      val input = os.temp(contents = "signed contents")
+      val keys = worker.generateKeyPair("Test <test@example.com>", Some("passphrase"))
+      val secretKeyBase64 = Base64.getEncoder.encodeToString(
+        keys.secretKeyArmored.getBytes(StandardCharsets.UTF_8)
+      )
+      val signature = worker.signDetached(input, secretKeyBase64, None, Some("passphrase"))
+      assert(signatureKeyId(signature) == keys.keyIdHex)
+
+      // A provider registered JVM-wide outlives the worker's class loader, after which
+      // every lookup that reaches it, e.g. in a TLS handshake, fails with NoClassDefFoundError
+      assert(Security.getProvider("BC") == null)
+    }
+
     test("exportedSigningSubkey") {
       val worker = PgpSignerWorker()
       val input = os.temp(contents = "signed contents")
