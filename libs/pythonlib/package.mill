@@ -23,15 +23,11 @@ object `package` extends MillPublishScalaModule with BuildInfo {
   def buildInfoObjectName = "ToolVersions"
   def buildInfoStaticCompiled = true
   def buildInfoMembers = Task {
-    os.read.lines(toolRequirements().path).map(_.trim)
-      .filter(line => line.nonEmpty && !line.startsWith("#"))
-      .map { line =>
-        line.split("==") match {
-          case Array(tool, version) =>
-            BuildInfo.Value(tool, version, s"Default version of $tool.")
-          case _ => Task.fail(s"Expected `<tool>==<version>` in tools/requirements.txt: $line")
-        }
-      }
+    val Requirement = """(\S+)==(\S+)""".r
+    os.read.lines(toolRequirements().path).collect {
+      case Requirement(tool, version) =>
+        BuildInfo.Value(tool, version, s"Default version of $tool.")
+    }
   }
 
   override object test extends MillScalaTests {
