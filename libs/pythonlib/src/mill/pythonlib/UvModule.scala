@@ -28,7 +28,7 @@ trait UvModule extends Module {
   }
 
   /** The uv version Mill downloads and uses. */
-  def uvVersion: T[String] = Task { ToolVersions.version("uv") }
+  def uvVersion: T[String] = Task { ToolVersions.uv }
 
   /** URL of the platform-specific uv archive Mill downloads. */
   def uvDownloadUrl: T[String] = Task {

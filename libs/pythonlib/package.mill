@@ -1,11 +1,12 @@
 package build.libs.pythonlib
 
 import mill.*
+import mill.contrib.buildinfo.BuildInfo
 import millbuild.*
 
 // TODO change MillPublishScalaModule to MillStableScalaModule after mill version with pythonlib is released,
 //  because currently there is no previous artifact version
-object `package` extends MillPublishScalaModule {
+object `package` extends MillPublishScalaModule with BuildInfo {
   // we depend on scalalib for re-using some common infrastructure (e.g. License
   // management of projects), NOT for reusing build logic
   def moduleDeps = Seq(build.libs.javalib)
@@ -15,6 +16,23 @@ object `package` extends MillPublishScalaModule {
     )
 
   def testModuleDeps = super.testModuleDeps
+
+  // Kept in requirements.txt format so that Dependabot can keep them up to date
+  def toolRequirements = Task.Source("tools/requirements.txt")
+  def buildInfoPackageName = "mill.pythonlib"
+  def buildInfoObjectName = "ToolVersions"
+  def buildInfoStaticCompiled = true
+  def buildInfoMembers = Task {
+    os.read.lines(toolRequirements().path).map(_.trim)
+      .filter(line => line.nonEmpty && !line.startsWith("#"))
+      .map { line =>
+        line.split("==") match {
+          case Array(tool, version) =>
+            BuildInfo.Value(tool, version, s"Default version of $tool.")
+          case _ => Task.fail(s"Expected `<tool>==<version>` in tools/requirements.txt: $line")
+        }
+      }
+  }
 
   override object test extends MillScalaTests {
     override def selectiveInputs = Seq(
