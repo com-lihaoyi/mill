@@ -113,10 +113,10 @@ trait PythonModule extends UvModule with DefaultTaskModule with JavaHomeModule {
   def mainScript: T[PathRef] = Task.Source("src/main.py")
 
   /** The isolated ty tool environment managed and cached by uv. */
-  def tyTool: T[String] = Task { "ty==0.0.84" }
+  def tyTool: T[String] = Task { ToolVersions.requirement("ty") }
 
   /** The isolated PEX tool environment managed and cached by uv. */
-  def pexTool: T[String] = Task { "pex==2.103.4" }
+  def pexTool: T[String] = Task { ToolVersions.requirement("pex") }
 
   /**
    * Additional directories to include in the PYTHONPATH directly. These paths

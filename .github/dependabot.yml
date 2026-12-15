@@ -7,3 +7,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "pip"
+    # Default versions of the Python tools that pythonlib runs
+    directory: "/libs/pythonlib/resources/mill/pythonlib/tools"
+    schedule:
+      interval: "weekly"

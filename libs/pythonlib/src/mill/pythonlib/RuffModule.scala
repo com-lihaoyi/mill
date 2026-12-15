@@ -10,7 +10,7 @@ import mill.util.Tasks
 trait RuffModule extends PythonModule {
 
   /** The isolated Ruff tool environment managed and cached by uv. */
-  def ruffTool: T[String] = Task { "ruff==0.16.10" }
+  def ruffTool: T[String] = Task { ToolVersions.requirement("ruff") }
 
   /**
    * Configuration file to use when running ruff. If this file does not exist,

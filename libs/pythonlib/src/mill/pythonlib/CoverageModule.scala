@@ -28,7 +28,7 @@ import mill.*
 trait CoverageModule extends PythonModule {
 
   override def pythonToolDeps = Task {
-    super.pythonToolDeps() ++ Seq("coverage==7.16.2")
+    super.pythonToolDeps() ++ Seq(ToolVersions.requirement("coverage"))
   }
 
   /**
