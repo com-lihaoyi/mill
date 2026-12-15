@@ -401,6 +401,36 @@ object PromptLogger {
   }
 
   /**
+   * Counts the bytes written into a pipe through [[output]] and those a pumper reports as
+   * passed on with [[pumped]], so that [[awaitPumped]] can wait until all output has arrived.
+   * An empty pipe isn't enough for that: the pumper reads a frame first and writes it after.
+   */
+  private class PumpProgress(pipeOutput: OutputStream) {
+    private var sent = 0L
+    private var passedOn = 0L
+
+    val output: OutputStream = new OutputStream {
+      override def write(b: Int): Unit = {
+        pipeOutput.write(b)
+        PumpProgress.this.synchronized { sent += 1 }
+      }
+      override def write(b: Array[Byte], off: Int, len: Int): Unit = {
+        pipeOutput.write(b, off, len)
+        PumpProgress.this.synchronized { sent += len }
+      }
+    }
+
+    def pumped(bytes: Int): Unit = synchronized {
+      passedOn += bytes
+      notifyAll()
+    }
+
+    def awaitPumped(): Unit = synchronized {
+      while (passedOn < sent) wait()
+    }
+  }
+
+  /**
    * Manages the system stream management logic necessary as part of the prompt. Intercepts
    * both stdout/stderr streams, ensuring the prompt is cleared before any output is printed,
    * and ensuring the prompt is re-printed after the streams have become quiescent.
@@ -419,35 +449,16 @@ object PromptLogger {
     // stream, and also need to know when *both* streams are quiescent so that we can
     // print the prompt at the bottom
     val pipe = PipeStreams()
-
-    // Bytes written into the pipe, and bytes the pumper has passed on to `systemStreams0`.
-    // An empty pipe doesn't mean the output has arrived: the pumper reads a frame first
-    // and writes it afterwards, so `awaitPumperEmpty` waits for these counts to match.
-    private val progress = new Object
-    private var bytesSent = 0L
-    private var bytesPumped = 0L
-    private val countingPipeOutput = new OutputStream {
-      override def write(b: Int): Unit = {
-        pipe.output.write(b)
-        progress.synchronized { bytesSent += 1 }
-      }
-      override def write(b: Array[Byte], off: Int, len: Int): Unit = {
-        pipe.output.write(b, off, len)
-        progress.synchronized { bytesSent += len }
-      }
-    }
-
-    val proxyOut = ProxyStream.Output(countingPipeOutput, ProxyStream.OUT)
-    val proxyErr = ProxyStream.Output(countingPipeOutput, ProxyStream.ERR)
+    private val progress = PumpProgress(pipe.output)
+    val proxyOut = ProxyStream.Output(progress.output, ProxyStream.OUT)
+    val proxyErr = ProxyStream.Output(progress.output, ProxyStream.ERR)
     val proxySystemStreams = SystemStreams(
       PrintStream(proxyOut),
       PrintStream(proxyErr),
       systemStreams0.in
     )
 
-    def awaitPumperEmpty(): Unit = progress.synchronized {
-      while (bytesPumped < bytesSent) progress.wait()
-    }
+    def awaitPumperEmpty(): Unit = progress.awaitPumped()
 
     @volatile var lastPromptHeight = 0
 
@@ -488,8 +499,20 @@ object PromptLogger {
         ) {
       private var lastCharWritten = 0.toChar
 
+      // Bytes written since the last `preRead`, reported to `progress` only there,
+      // so that waiters also see the prompt re-printed below them
+      private var unreported = 0
+
+      override def preRead(src: InputStream): Unit = {
+        reprintPromptIfQuiescent(src)
+        if (unreported > 0) {
+          progress.pumped(unreported)
+          unreported = 0
+        }
+      }
+
       // Make sure we synchronize everywhere
-      override def preRead(src: InputStream): Unit = synchronizer.synchronized {
+      private def reprintPromptIfQuiescent(src: InputStream): Unit = synchronizer.synchronized {
 
         if (
           enableTicker &&
@@ -520,10 +543,7 @@ object PromptLogger {
 
       override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit =
         try write0(dest, buf, end)
-        finally progress.synchronized {
-          bytesPumped += end + 1 // the frame's data and its one-byte header
-          progress.notifyAll()
-        }
+        finally unreported += end + 1 // the frame's data and its one-byte header
 
       private def write0(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
         if (enableTicker && interactive()) {
