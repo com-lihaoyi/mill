@@ -36,6 +36,29 @@ trait Problem {
   def position: ProblemPosition
 
   def diagnosticCode: Option[DiagnosticCode]
+
+  /** Fixes the compiler offers for this problem, such as Scala's `[quickfixable]` ones. */
+  def actions: Seq[ProblemAction] = Nil
+}
+
+/**
+ * A fix the compiler offers for a [[Problem]]: text edits that resolve it.
+ */
+trait ProblemAction {
+  def title: String
+
+  def description: Option[String]
+
+  def edits: Seq[ProblemTextEdit]
+}
+
+/**
+ * Replaces the text at [[position]] with [[newText]].
+ */
+trait ProblemTextEdit {
+  def position: ProblemPosition
+
+  def newText: String
 }
 
 /**
