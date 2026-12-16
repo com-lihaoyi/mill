@@ -111,7 +111,7 @@ object Deps {
   val bouncyCastleProv = mvn"org.bouncycastle:bcprov-jdk18on:${bouncyCastleVersion}"
   val bouncyCastlePgp = mvn"org.bouncycastle:bcpg-jdk18on:${bouncyCastleVersion}"
 
-  val classgraph = mvn"io.github.classgraph:classgraph:4.8.200"
+  val classgraph = mvn"io.github.classgraph:classgraph:4.8.201"
   val coursierVersion = "2.1.27"
   val coursier = mvn"io.get-coursier::coursier:$coursierVersion".withDottyCompat(scalaVersion)
   val coursierArchiveCache =
@@ -139,7 +139,7 @@ object Deps {
     "25.2.0" -> mvn"com.vaadin:flow-plugin-base:25.2.0", // scala-steward:off
     "25.3.4" -> mvn"com.vaadin:flow-plugin-base:25.3.4" // scala-steward:off
   )
-  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.2"
+  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.4"
   val graphvizJava = Seq(
     mvn"guru.nidi:graphviz-java-min-deps:0.18.1",
     mvn"org.webjars.npm:viz.js-graphviz-java:2.1.3",
@@ -231,7 +231,7 @@ object Deps {
   // native-terminal uses FFM on Java >= 22, which requires GraalVM >= 25 for native images
   // on AArch64 (see oracle/graal#8113 and Settings.graalvmJvmId)
   val nativeTerminal = mvn"io.github.alexarchambault.native-terminal:native-terminal:0.1.0"
-  val zinc = mvn"org.scala-sbt::zinc:2.1.1"
+  val zinc = mvn"org.scala-sbt::zinc:2.1.2"
   // keep in sync with doc/antora/antory.yml
   val bsp4j = mvn"ch.epfl.scala:bsp4j:2.2.0-M2"
   // https://github.com/google/gson/releases/tag/gson-parent-2.13.2
@@ -317,7 +317,7 @@ object Deps {
     val koverJvmAgent_runtime = mvn"org.jetbrains.kotlinx:kover-jvm-agent:$koverVersion_runtime"
     val ktfmt_runtime = mvn"com.facebook:ktfmt:0.64"
     val ktlint_runtime = mvn"com.pinterest.ktlint:ktlint-core:0.49.1"
-    val owaspDependencyCheckCli_runtime = mvn"org.owasp:dependency-check-cli:13.0.0"
+    val owaspDependencyCheckCli_runtime = mvn"org.owasp:dependency-check-cli:13.1.0"
     val palantirFormat_runtime = mvn"com.palantir.javaformat:palantir-java-format:2.103.0"
     val pmdDist_runtime = mvn"net.sourceforge.pmd:pmd-dist:7.29.0"
     val proguard_runtime = mvn"com.guardsquare:proguard-base:7.10.0"
@@ -368,7 +368,7 @@ object Deps {
     val scalaCheck = mvn"org.scalacheck::scalacheck:1.20.0"
     val scalaTest = mvn"org.scalatest::scalatest:3.2.20"
     val utest = mvn"com.lihaoyi::utest:0.10.0-RC1"
-    val zioTest = mvn"dev.zio::zio-test:2.1.26"
+    val zioTest = mvn"dev.zio::zio-test:2.1.28"
     val kyoTest = mvn"io.getkyo::kyo-test-runner:1.0.0-RC6"
   }
 

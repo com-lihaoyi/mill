@@ -263,3 +263,11 @@ jobs:
       buildcmd: |
         set -eux
         ./mill __.mimaReportBinaryIssues
+  check-publish:
+    needs: build-linux
+    uses: ./.github/workflows/post-build-raw.yml
+    with:
+      java-version: '25'
+      buildcmd: |
+        set -eux
+        ./mill __.publishArtifacts

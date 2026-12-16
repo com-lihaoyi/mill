@@ -114,7 +114,12 @@ class MillBuildBootstrap(
   def evaluateRec(depth: Int): RunnerLauncherState =
     logger.withChromeProfile(s"meta-level $depth") {
       // We need relocatable PathRef for meta-builds for a stable classpathSig
-      MappedRoots.requireMappedPaths(PathVars.WORKSPACE, PathVars.HOME, PathVars.MILL_OUT)
+      MappedRoots.requireMappedPaths(
+        PathVars.WORKSPACE,
+        PathVars.MILL_OUT,
+        PathVars.COURSIER,
+        PathVars.HOME
+      )
 
       val currentRoot = recRoot(topLevelProjectRoot, depth)
 

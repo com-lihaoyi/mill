@@ -26,35 +26,37 @@ final case class CoursierConfig(
 object CoursierConfig {
   // as much as possible, prefer using CoursierConfigModule.coursierConfig(),
   // that reads up-to-date values from the environment and from Java properties
+  @scala.annotation.static
   private[mill] def default(): CoursierConfig = {
     val envRepos = CoursierEnv.defaultRepositories(
       CoursierEnv.repositories.read(),
       CoursierEnv.scalaCliConfig.read()
     )
     CoursierConfig(
-      Jvm.reposFromStrings(mill.api.BuildCtx.millRepositories).get ++ envRepos,
-      CacheEnv.defaultConfFiles(CacheEnv.scalaCliConfig.read())
+      repositories = Jvm.reposFromStrings(mill.api.BuildCtx.millRepositories).get ++ envRepos,
+      confFiles = CacheEnv.defaultConfFiles(CacheEnv.scalaCliConfig.read())
         .map(os.Path(_)),
-      CoursierEnv.defaultMirrors(
+      mirrors = CoursierEnv.defaultMirrors(
         CoursierEnv.mirrors.read(),
         CoursierEnv.mirrorsExtra.read(),
         CoursierEnv.scalaCliConfig.read(),
         CoursierEnv.configDir.read()
       ),
-      CacheEnv.defaultCacheLocation(CacheEnv.cache.read()).toString,
-      CacheEnv.defaultArchiveCacheLocation(CacheEnv.archiveCache.read()).toString,
-      CacheEnv.defaultCredentials(
+      cacheLocation = CacheEnv.defaultCacheLocation(CacheEnv.cache.read()).toString,
+      archiveCacheLocation =
+        CacheEnv.defaultArchiveCacheLocation(CacheEnv.archiveCache.read()).toString,
+      credentials = CacheEnv.defaultCredentials(
         CacheEnv.credentials.read(),
         CacheEnv.scalaCliConfig.read(),
         CacheEnv.configDir.read()
       ),
-      CacheEnv.defaultTtl(
+      ttl = CacheEnv.defaultTtl(
         CacheEnv.ttl.read()
       ),
-      CacheEnv.defaultCachePolicies(
+      cachePolicies = CacheEnv.defaultCachePolicies(
         CacheEnv.cachePolicy.read()
       ),
-      Some(defaultUserAgent())
+      userAgent = Some(defaultUserAgent())
     )
   }
 
