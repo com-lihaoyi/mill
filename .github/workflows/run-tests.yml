@@ -78,6 +78,31 @@ jobs:
       os: windows-latest
       shell: powershell
 
+  build-linux-arm:
+    if: (github.event.action == 'ready_for_review') || (github.event.pull_request.draft == false)
+    uses: ./.github/workflows/pre-build.yml
+    with:
+      java-version: 17
+      os: ubuntu-24.04-arm
+      shell: bash
+
+  linux-arm:
+    needs: build-linux-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Run these with Mill native launcher as a smoketest. Arrow gets a runner of its
+          # own, as running it alongside Netty can exhaust the runner's memory
+          - millargs: "'example.thirdparty.{mockito,netty}.native.daemon'"
+          - millargs: "example.thirdparty.arrow.native.daemon"
+    uses: ./.github/workflows/post-build-selective.yml
+    with:
+      os: ubuntu-24.04-arm
+      java-version: 17
+      millargs: ${{ matrix.millargs }}
+      shell: bash
+
   test-dist:
     if: (github.event.action == 'ready_for_review') || (github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
@@ -96,10 +121,6 @@ jobs:
       matrix:
           # Run these with Mill native launcher as a smoketest
         include:
-          - os: ubuntu-24.04-arm
-            millargs: "'example.thirdparty.{mockito,netty,arrow}.native.daemon'"
-            java-version: 17
-
           - os: macos-latest
             millargs: "'example.thirdparty.{acyclic,fansi,gatling}.native.daemon'"
             java-version: 19
