@@ -47,7 +47,7 @@ object MetadataLoaderFactoryTests extends TestSuite {
       val mavenRepo = MavenRepository("https://repo1.maven.org/maven2")
       assertMatch(MetadataLoaderFactory(mavenRepo)) {
         case Some(loader: MavenMetadataLoader)
-            if loader.userAgent == Some(mill.util.CoursierConfig.defaultUserAgent()) =>
+            if loader.userAgent == Some(mill.util.UserAgent.millWithCoursier) =>
       }
       assertMatch(MetadataLoaderFactory(mavenRepo, userAgent = Some("Custom/1.0"))) {
         case Some(loader: MavenMetadataLoader) if loader.userAgent == Some("Custom/1.0") =>

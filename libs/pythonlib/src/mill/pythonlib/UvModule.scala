@@ -225,7 +225,7 @@ object UvModule {
       offline: Boolean
   ): Either[String, os.Path] = {
     val cache = FileCache()
-      .withUserAgent(mill.util.CoursierConfig.defaultUserAgent())
+      .withUserAgent(mill.util.UserAgent.millWithCoursier)
       .withChecksums(Seq(Some("SHA-256")))
       .withCachePolicies(
         if (offline) Seq(CachePolicy.LocalOnly)

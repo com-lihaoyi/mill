@@ -69,10 +69,7 @@ trait CoursierConfigModule extends Module {
   )
 
   private val envVars = entries.map(_.envName).toSet
-  private val propNames =
-    entries.map(_.propName).toSet +
-      mill.util.CoursierConfig.userAgentProperty +
-      mill.util.UserAgent.property
+  private val propNames = entries.map(_.propName).toSet
 
   extension (entry: EnvEntry)
     private def readFrom(env: Map[String, String], props: Map[String, String]): EnvValues =
@@ -180,7 +177,7 @@ trait CoursierConfigModule extends Module {
       defaultCredentials(),
       defaultTtl(),
       defaultCachePolicies(),
-      Some(mill.util.CoursierConfig.defaultUserAgent(coursierEnv().props))
+      Some(mill.util.UserAgent.millWithCoursier)
     )
   }
 }

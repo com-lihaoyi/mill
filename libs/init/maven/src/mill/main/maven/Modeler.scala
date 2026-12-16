@@ -69,7 +69,7 @@ object Modeler {
     // https://central.sonatype.org/faq/429-tooling-provider/
     session.setConfigProperty(
       ConfigurationProperties.USER_AGENT,
-      mill.util.UserAgent.aether()
+      mill.util.UserAgent.millWithAether
     )
     session.setLocalRepositoryManager(system.newLocalRepositoryManager(session, local))
     val resolver = Resolver(system, session, remotes, context)

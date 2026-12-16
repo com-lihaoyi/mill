@@ -19,7 +19,7 @@ final case class CoursierConfig(
     ttl: Option[Duration],
     cachePolicies: Seq[CachePolicy],
     @unroll
-    userAgent: Option[String] = None
+    userAgent: Option[String] = Some(UserAgent.millWithCoursier)
 )
 
 object CoursierConfig {
@@ -55,36 +55,7 @@ object CoursierConfig {
       cachePolicies = CacheEnv.defaultCachePolicies(
         CacheEnv.cachePolicy.read()
       ),
-      userAgent = Some(defaultUserAgent())
+      userAgent = Some(UserAgent.millWithCoursier)
     )
   }
-
-  /**
-   * Java property that replaces the `Coursier/<version>` token of the `User-Agent`
-   * Mill sends to repositories, the way it replaces coursier's own default agent
-   */
-  private[mill] val userAgentProperty = "coursier.http.agent"
-
-  /**
-   * The `User-Agent` Mill sends to repositories when fetching metadata or artifacts through
-   * coursier, e.g. `Mill/1.3 (https://github.com/com-lihaoyi/mill) Coursier/2.1`.
-   *
-   * The `coursier.http.agent` Java property replaces the `Coursier/<version>` token,
-   * and the `mill.http.agent` one the whole `User-Agent` (see [[UserAgent]]).
-   */
-  private[mill] def defaultUserAgent(props: Map[String, String] = sys.props.toMap): String =
-    UserAgent(
-      client = Some(props.getOrElse(userAgentProperty, coursierToken(BuildInfo.coursierVersion))),
-      props = props
-    )
-
-  /**
-   * A Mill-specific `User-Agent`, as Maven Central asks tools to send, e.g.
-   * `Mill/1.3 (https://github.com/com-lihaoyi/mill) Coursier/2.1`
-   */
-  private[mill] def userAgent(millVersion: String, coursierVersion: String): String =
-    s"${UserAgent.mill(millVersion)} ${coursierToken(coursierVersion)}"
-
-  private def coursierToken(coursierVersion: String): String =
-    s"Coursier${UserAgent.versionSuffix(coursierVersion)}"
 }

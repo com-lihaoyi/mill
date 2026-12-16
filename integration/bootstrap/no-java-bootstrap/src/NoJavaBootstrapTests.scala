@@ -18,7 +18,7 @@ object NoJavaBootstrapTests extends UtestIntegrationTestSuite {
   private lazy val expectedJavaVersion = {
     // Tell whoever reads Maven Central's logs that these requests come from a test
     val cache = FileCache()
-      .withUserAgent(s"${mill.util.CoursierConfig.defaultUserAgent()} (bootstrap test)")
+      .withUserAgent(s"${mill.util.UserAgent.millWithCoursier} (bootstrap test)")
     val index = JvmIndex.load(
       cache = cache,
       repositories = Resolve.defaultRepositories,

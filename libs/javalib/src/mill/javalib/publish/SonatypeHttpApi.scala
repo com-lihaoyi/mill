@@ -23,7 +23,7 @@ class SonatypeHttpApi(
     check = false,
     // Sent with every request, artifact uploads included, as Sonatype asks tools to identify
     // themselves: https://central.sonatype.org/faq/429-tooling-provider/
-    headers = BaseSession.defaultHeaders + ("User-Agent" -> UserAgent())
+    headers = BaseSession.defaultHeaders + ("User-Agent" -> UserAgent.mill)
   )
 
   private val base64Creds = base64(credentials)
