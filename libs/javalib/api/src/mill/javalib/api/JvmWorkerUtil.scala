@@ -119,8 +119,8 @@ object JvmWorkerUtil {
 
   /** @return true if the compiler bridge can be downloaded as an already compiled jar */
   def isBinaryBridgeAvailable(scalaVersion: String): Boolean =
-    if (millCompilerBridgeScalaVersions.contains(scalaVersion)) true
-    else if (hasScala2SbtBridge(scalaVersion)) true
+    if (hasScala2SbtBridge(scalaVersion)) true
+    else if (millCompilerBridgeScalaVersions.contains(scalaVersion)) true
     else scalaVersion match {
       case DottyNightlyVersion(major, minor, _, _) =>
         major.toInt > 0 || minor.toInt >= 14 // 0.14.0-bin or more (not 0.13.0-bin)
