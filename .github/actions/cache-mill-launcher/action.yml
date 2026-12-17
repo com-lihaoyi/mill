@@ -11,6 +11,8 @@ runs:
         echo "mill=$(sed -n 's#^//| mill-version: ##p' build.mill)" >> "$GITHUB_OUTPUT"
         if [ "$RUNNER_OS" = Windows ]; then sep='\'; else sep=/; fi
         echo "MILL_FINAL_DOWNLOAD_FOLDER=$RUNNER_TEMP${sep}mill-launcher" >> "$GITHUB_ENV"
+        # Launchers from before, which coursier/cache-action would otherwise keep caching
+        rm -rf ~/.cache/mill/download
       shell: bash
 
     - uses: actions/cache@v6
