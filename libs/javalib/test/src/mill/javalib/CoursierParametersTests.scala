@@ -101,7 +101,7 @@ object CoursierParametersTests extends TestSuite {
       resolutionUserAgent.set(null)
       UnitTester(UserAgentTest, null).scoped { eval =>
         val Right(_) = eval.apply(UserAgentTest.core.compileClasspath).runtimeChecked
-        assert(resolutionUserAgent.get() == Some(mill.util.CoursierConfig.defaultUserAgent()))
+        assert(resolutionUserAgent.get() == Some(mill.util.UserAgent.millWithCoursier))
       }
     }
   }

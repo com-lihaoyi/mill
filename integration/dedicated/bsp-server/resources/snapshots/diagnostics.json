@@ -40,6 +40,58 @@
       {
         "range": {
           "start": {
+            "line": 11,
+            "character": 23
+          },
+          "end": {
+            "line": 11,
+            "character": 28
+          }
+        },
+        "severity": 2,
+        "source": "mill",
+        "message": "Widening conversion from Int to Float is deprecated because it loses precision. Write `.toFloat` instead. [quickfixable]",
+        "dataKind": "scala",
+        "data": {
+          "actions": [
+            {
+              "title": "add conversion",
+              "description": "Widening conversion from Int to Float is deprecated because it loses precision. Write `.toFloat` instead.",
+              "edit": {
+                "changes": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 11,
+                        "character": 23
+                      },
+                      "end": {
+                        "line": 11,
+                        "character": 28
+                      }
+                    },
+                    "newText": "count.toFloat"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "reset": false
+  },
+  {
+    "textDocument": {
+      "uri": "file:///workspace/diag/src/DiagCheck.scala"
+    },
+    "buildTarget": {
+      "uri": "file:///workspace/diag"
+    },
+    "diagnostics": [
+      {
+        "range": {
+          "start": {
             "line": 7,
             "character": 10
           },
@@ -63,6 +115,47 @@
       "uri": "file:///workspace/diag"
     },
     "diagnostics": [
+      {
+        "range": {
+          "start": {
+            "line": 11,
+            "character": 23
+          },
+          "end": {
+            "line": 11,
+            "character": 28
+          }
+        },
+        "severity": 2,
+        "source": "mill",
+        "message": "Widening conversion from Int to Float is deprecated because it loses precision. Write `.toFloat` instead. [quickfixable]",
+        "dataKind": "scala",
+        "data": {
+          "actions": [
+            {
+              "title": "add conversion",
+              "description": "Widening conversion from Int to Float is deprecated because it loses precision. Write `.toFloat` instead.",
+              "edit": {
+                "changes": [
+                  {
+                    "range": {
+                      "start": {
+                        "line": 11,
+                        "character": 23
+                      },
+                      "end": {
+                        "line": 11,
+                        "character": 28
+                      }
+                    },
+                    "newText": "count.toFloat"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
       {
         "range": {
           "start": {

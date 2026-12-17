@@ -108,9 +108,19 @@ object JvmWorkerUtil {
   lazy val millCompilerBridgeScalaVersions: Set[String] =
     Versions.millCompilerBridgeScalaVersions.split(",").toSet
 
+  /**
+   * Scala 2.13.12 and later publish their own compiler bridge, which unlike Zinc's forwards the
+   * compiler's code actions (the `[quickfixable]` fixes).
+   */
+  def hasScala2SbtBridge(scalaVersion: String): Boolean = scalaVersion match {
+    case s"2.13.$patch" => patch.toIntOption.exists(_ >= 12)
+    case _ => false
+  }
+
   /** @return true if the compiler bridge can be downloaded as an already compiled jar */
   def isBinaryBridgeAvailable(scalaVersion: String): Boolean =
-    if (millCompilerBridgeScalaVersions.contains(scalaVersion)) true
+    if (hasScala2SbtBridge(scalaVersion)) true
+    else if (millCompilerBridgeScalaVersions.contains(scalaVersion)) true
     else scalaVersion match {
       case DottyNightlyVersion(major, minor, _, _) =>
         major.toInt > 0 || minor.toInt >= 14 // 0.14.0-bin or more (not 0.13.0-bin)
@@ -134,6 +144,9 @@ object JvmWorkerUtil {
       val name =
         if (isDotty(scalaVersion)) "dotty-sbt-bridge"
         else "scala3-sbt-bridge"
+      (s"$scalaOrganization:$name:$scalaVersion", name, scalaVersion)
+    } else if (hasScala2SbtBridge(scalaVersion)) {
+      val name = "scala2-sbt-bridge"
       (s"$scalaOrganization:$name:$scalaVersion", name, scalaVersion)
     } else if (millCompilerBridgeScalaVersions.contains(scalaVersion)) {
       val name = s"mill-scala-compiler-bridge_$scalaVersion"
