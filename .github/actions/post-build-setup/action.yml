@@ -11,10 +11,16 @@ inputs:
   os:
     type: string
 
+  # Off where coursier/cache-action already caches ~/.cache/mill, which includes the launcher
+  cache-mill-launcher:
+    default: 'true'
+    type: string
+
 runs:
   using: "composite"
   steps:
     - uses: ./.github/actions/cache-mill-launcher
+      if: ${{ inputs.cache-mill-launcher == 'true' }}
 
     - run: echo zulu:${{ inputs.java-version }} > .mill-jvm-version
       shell: bash
