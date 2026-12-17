@@ -40,6 +40,8 @@ runs:
       shell: bash
       if: ${{ github.event_name == 'push' && github.repository != 'com-lihaoyi/mill' }}
 
+    - uses: ./.github/actions/cache-mill-launcher
+
     - run: echo zulu:${{ inputs.java-version }} > .mill-jvm-version
       shell: bash
 

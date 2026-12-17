@@ -1,0 +1,16 @@
+# Caches the Mill executable that `./mill` downloads from Maven Central, so that jobs
+# don't fail when Maven Central rate-limits the shared GitHub runner IPs
+name: Cache the Mill launcher download
+description: Caches the Mill executable that ./mill downloads
+runs:
+  using: "composite"
+  steps:
+    - id: version
+      run: |
+        echo "mill=$(sed -n 's#^//| mill-version: ##p' build.mill)" >> "$GITHUB_OUTPUT"
+      shell: bash
+
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/mill/download
+        key: mill-launcher-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.mill }}

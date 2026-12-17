@@ -86,6 +86,8 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: ./.github/actions/cache-mill-launcher
+
       - run: ./mill website.fastPages + website.checkBrokenLinks + dist.test
 
   cross-plat:
