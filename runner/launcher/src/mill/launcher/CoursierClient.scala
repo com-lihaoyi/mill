@@ -53,7 +53,7 @@ object CoursierClient {
   private[launcher] def coursierCache(): FileCache[Task] =
     FileCache.create[Task]().copy(
       logger = coursier.cache.loggers.RefreshLogger.create(),
-      userAgent = Some(mill.util.CoursierConfig.defaultUserAgent())
+      userAgent = Some(mill.util.UserAgent.millWithCoursier)
     )
 
   def resolveMillDaemon(outDir: String, millRepositories: Seq[String]): Seq[os.Path] = {
