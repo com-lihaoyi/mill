@@ -70,7 +70,6 @@ jobs:
         with:
           java-version: ${{ inputs.java-version }}
           os: ${{ inputs.os }}
-          cache-mill-launcher: false
 
       - uses: ./.github/actions/setup-android
         if: ${{ inputs.setup-android }}
