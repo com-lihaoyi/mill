@@ -6,7 +6,6 @@ import org.bouncycastle.bcpg.HashAlgorithmTags
 import org.bouncycastle.bcpg.PublicKeyAlgorithmTags
 import org.bouncycastle.bcpg.SymmetricKeyAlgorithmTags
 import org.bouncycastle.bcpg.sig.KeyFlags
-import org.bouncycastle.jce.provider.BouncyCastleProvider
 import org.bouncycastle.openpgp.operator.bc._
 import org.bouncycastle.openpgp.operator.jcajce.{
   JcaPGPContentSignerBuilder,
@@ -28,11 +27,10 @@ import org.bouncycastle.openpgp.{
 
 import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 import java.nio.charset.StandardCharsets
-import java.security.{KeyPairGenerator, SecureRandom, Security}
+import java.security.{KeyPairGenerator, SecureRandom}
 import java.util.{Base64, Collections}
 
 final class PgpSignerWorker extends PgpWorkerApi {
-  Security.addProvider(BouncyCastleProvider())
 
   override def signDetached(
       file: os.Path,
