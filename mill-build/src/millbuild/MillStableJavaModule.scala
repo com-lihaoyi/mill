@@ -114,7 +114,9 @@ trait MillStableJavaModule extends MillPublishJavaModule with Mima {
     // those three were `private[mill]` and not supposed to be used
     ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.userAgentProperty"),
     ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.defaultUserAgent"),
-    ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.defaultUserAgent$default$1")
+    ProblemFilter.exclude[DirectMissingMethodProblem](
+      "mill.util.CoursierConfig.defaultUserAgent$default$1"
+    )
   )
 
   def mimaPreviousVersions: T[Seq[String]] = Settings.mimaBaseVersions
