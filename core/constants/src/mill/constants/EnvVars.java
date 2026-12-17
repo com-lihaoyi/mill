@@ -85,4 +85,9 @@ public class EnvVars {
    * Sonatype Central password (also used in tests).
    */
   public static final String MILL_SONATYPE_PASSWORD = "MILL_SONATYPE_PASSWORD";
+
+	/**
+	 * Specify a custom user agent Mill should use when making HTTP requests.
+	 */
+	public static final String MILL_USER_AGENT = "MILL_USER_AGENT";
 }
