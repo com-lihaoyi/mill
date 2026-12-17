@@ -110,7 +110,11 @@ trait MillStableJavaModule extends MillPublishJavaModule with Mima {
     // new override calling super, with default impl: adds the Scala.js test bridge to the dependencies
     ProblemFilter.exclude[ReversedMissingMethodProblem](
       "mill.scalajslib.TestScalaJSModule.mill$scalajslib$TestScalaJSModule$$super$mandatoryMvnDeps"
-    )
+    ),
+    // those three were `private[mill]` and not supposed to be used
+    ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.userAgentProperty"),
+    ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.defaultUserAgent"),
+    ProblemFilter.exclude[DirectMissingMethodProblem]("mill.util.CoursierConfig.defaultUserAgent$default$1")
   )
 
   def mimaPreviousVersions: T[Seq[String]] = Settings.mimaBaseVersions
