@@ -4,6 +4,9 @@ env:
   FORCE_COLOR: '1'
   MILL_TEST_SCHEDULED: ${{ inputs.mill-test-scheduled }}
   MILL_TEST_TIMEOUT_MINUTES: ${{ inputs.mill-test-timeout-minutes }}
+  # PEX SCIE bundles (`PythonModule.bundle`) look up the latest Python release via the GitHub
+  # API; without a token that's 60 requests per hour, shared by all jobs on the same runner IP
+  SCIENCE_AUTH_API_GITHUB_COM_BEARER: ${{ secrets.GITHUB_TOKEN }}
 
 on:
   workflow_call:
