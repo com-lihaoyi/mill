@@ -18,7 +18,6 @@ import scala.concurrent.duration.*
 import scala.jdk.OptionConverters.RichOptional
 import scala.xml.*
 import mill.api.daemon.internal.bsp.BspBuildTarget
-import mill.api.daemon.internal.EvaluatorApi
 import mill.javalib.testrunner.TestResult
 
 import scala.util.Properties.isWin
@@ -132,15 +131,6 @@ trait AndroidAppModule extends AndroidModule { outer =>
       s"""int VERSION_CODE = ${androidVersionCode()}""",
       s"""String VERSION_NAME = "${androidVersionName()}""""
     )
-  }
-
-  @internal
-  override def bspCompileClasspath(
-      needsToMergeResourcesIntoCompileDest: Boolean
-  ) = Task.Anon { (ev: EvaluatorApi) =>
-    compileClasspath().map(
-      _.path
-    ).map(UnresolvedPath.ResolvedPath(_)).map(_.resolve(os.Path(ev.outPathJava))).map(sanitizeUri)
   }
 
   @internal
@@ -1254,7 +1244,6 @@ trait AndroidAppModule extends AndroidModule { outer =>
  * Descriptor of unpacked `.aar` dependency structure.
  * @param name dependency name
  * @param classesJar path to the classes.jar
- * @param sourcesJar path to the sources.jar
  * @param proguardRules path to the proguard rules
  * @param androidResources path to the res folder
  * @param manifest path to the AndroidManifest.xml
@@ -1268,7 +1257,6 @@ trait AndroidAppModule extends AndroidModule { outer =>
 case class UnpackedDep(
     name: String,
     classesJar: Option[PathRef],
-    sourcesJar: Option[PathRef],
     repackagedJars: Seq[PathRef],
     proguardRules: Option[PathRef],
     androidResources: Option[PathRef],
