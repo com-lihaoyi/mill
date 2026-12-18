@@ -1,0 +1,21 @@
+# Caches the Mill executable that `./mill` downloads from Maven Central, so that jobs
+# don't fail when Maven Central rate-limits the shared GitHub runner IPs. It's downloaded
+# outside of ~/.cache/mill, so that coursier/cache-action doesn't cache it a second time.
+name: Cache the Mill launcher download
+description: Caches the Mill executable that ./mill downloads
+runs:
+  using: "composite"
+  steps:
+    - id: version
+      run: |
+        sed -n 's#^//| mill-version: #mill=#p' build.mill >> "$GITHUB_OUTPUT"
+        if [ "$RUNNER_OS" = Windows ]; then sep='\'; else sep=/; fi
+        echo "MILL_FINAL_DOWNLOAD_FOLDER=$RUNNER_TEMP${sep}mill-launcher" >> "$GITHUB_ENV"
+        # Launchers from before, which coursier/cache-action would otherwise keep caching
+        rm -rf ~/.cache/mill/download
+      shell: bash
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/mill-launcher
+        key: mill-launcher-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.mill }}

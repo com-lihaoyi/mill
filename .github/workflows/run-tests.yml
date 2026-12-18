@@ -111,6 +111,8 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: ./.github/actions/cache-mill-launcher
+
       - run: ./mill website.fastPages + website.checkBrokenLinks + dist.test
 
   cross-plat:
@@ -131,6 +133,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 1 }
+
+      - uses: ./.github/actions/cache-mill-launcher
 
       - uses: ./.github/actions/pre-build-setup
         with:
