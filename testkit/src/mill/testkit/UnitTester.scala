@@ -184,12 +184,22 @@ class UnitTester(
     }
   }
 
+  /**
+   * Log output reaches the output streams asynchronously, so wait for it before
+   * returning: callers inspect the logs right after the tasks ran.
+   */
+  private def execute(tasks: Seq[Task[?]]) = {
+    val results = evaluator.execute(tasks.asInstanceOf[Seq[Task[Any]]]).executionResults
+    logger.streamsAwaitPumperEmpty()
+    results
+  }
+
   @targetName("applyTasks")
   def apply(
       tasks: Seq[Task[?]]
   ): Either[ExecResult.Failing[?], UnitTester.Result[Seq[?]]] = {
 
-    val evaluated = evaluator.execute(tasks.asInstanceOf[Seq[Task[Any]]]).executionResults
+    val evaluated = execute(tasks)
 
     if (evaluated.transitiveFailing.nonEmpty) Left(evaluated.transitiveFailing.values.head)
     else {
@@ -215,7 +225,7 @@ class UnitTester(
       expectedRawValues: Seq[ExecResult[?]]
   ): Unit = {
 
-    val res = evaluator.execute(Seq(task)).executionResults
+    val res = execute(Seq(task))
 
     val cleaned = res.results.map {
       case ExecResult.Exception(ex, _) =>
@@ -230,7 +240,7 @@ class UnitTester(
 
   def check(tasks: Seq[Task[?]], expected: Seq[Task[?]]): Unit = {
 
-    val evaluated = evaluator.execute(tasks.asInstanceOf[Seq[Task[Any]]]).executionResults
+    val evaluated = execute(tasks)
       .uncached
       .flatMap(_.asSimple)
       .filter(module.moduleInternal.simpleTasks.contains)

@@ -41,7 +41,13 @@ def millVersion: T[String] = Task.Input {
 
 def latestUnstableVersion = Task.Input {
   val mavenMetadataXml = requests
-    .get("https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/maven-metadata.xml")
+    .get(
+      "https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/maven-metadata.xml",
+      // Identify ourselves rather than send requests-scala's generic User-Agent, as Maven Central asks
+      // https://central.sonatype.org/faq/429-tooling-provider/#identify-your-tool-in-the-user-agent
+      // TODO: Use UserAgent.mill if available
+      headers = Map("User-Agent" -> "Mill/1.4")
+    )
     .text()
 
   val xml = scala.xml.XML.loadString(mavenMetadataXml)

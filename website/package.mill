@@ -602,7 +602,13 @@ object `package` extends mill.Module {
           message = s"Checking link $link"
         ) { logger =>
           val start = System.currentTimeMillis()
-          val res = requests.head(link, check = false).statusCode
+          val res = requests.head(
+            link,
+            check = false,
+            // Maven Central rate-limits generic agents such as requests-scala's own one
+            // TODO: Use UserAgent.mill if available
+            headers = Map("User-Agent" -> "Mill/1.4")
+          ).statusCode
           val duration = System.currentTimeMillis() - start
           val remaining = 1000 - duration
           if (remaining > 0) Thread.sleep(remaining) // try to avoid being rate limited
