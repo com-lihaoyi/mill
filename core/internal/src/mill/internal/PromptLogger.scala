@@ -401,6 +401,37 @@ object PromptLogger {
   }
 
   /**
+   * Counts the bytes written through [[counting]] streams and those a pumper reports as
+   * passed on, so that [[awaitPumped]] can wait until all output has arrived. An empty
+   * pipe isn't enough for that: the pumper reads data first and writes it afterwards.
+   */
+  private class PumpProgress {
+    private var sent = 0L
+    private var passedOn = 0L
+
+    def counting(out: OutputStream): OutputStream = new OutputStream {
+      override def write(b: Int): Unit = {
+        out.write(b)
+        PumpProgress.this.synchronized { sent += 1 }
+      }
+      override def write(b: Array[Byte], off: Int, len: Int): Unit = {
+        out.write(b, off, len)
+        PumpProgress.this.synchronized { sent += len }
+      }
+      override def flush(): Unit = out.flush()
+    }
+
+    def pumped(bytes: Long): Unit = synchronized {
+      passedOn += bytes
+      notifyAll()
+    }
+
+    def awaitPumped(): Unit = synchronized {
+      while (passedOn < sent) wait()
+    }
+  }
+
+  /**
    * Manages the system stream management logic necessary as part of the prompt. Intercepts
    * both stdout/stderr streams, ensuring the prompt is cleared before any output is printed,
    * and ensuring the prompt is re-printed after the streams have become quiescent.
@@ -421,13 +452,14 @@ object PromptLogger {
     val pipe = PipeStreams()
     val proxyOut = ProxyStream.Output(pipe.output, ProxyStream.OUT)
     val proxyErr = ProxyStream.Output(pipe.output, ProxyStream.ERR)
+    private val progress = PumpProgress()
     val proxySystemStreams = SystemStreams(
-      PrintStream(proxyOut),
-      PrintStream(proxyErr),
+      PrintStream(progress.counting(proxyOut)),
+      PrintStream(progress.counting(proxyErr)),
       systemStreams0.in
     )
 
-    def awaitPumperEmpty(): Unit = pipe.awaitInputEmpty()
+    def awaitPumperEmpty(): Unit = progress.awaitPumped()
 
     @volatile var lastPromptHeight = 0
 
@@ -467,6 +499,8 @@ object PromptLogger {
           synchronizer
         ) {
       private var lastCharWritten = 0.toChar
+      // Reported to `progress` only in the next `preRead`, after the prompt was re-printed
+      private var unreported = 0L
 
       // Make sure we synchronize everywhere
       override def preRead(src: InputStream): Unit = synchronizer.synchronized {
@@ -496,9 +530,15 @@ object PromptLogger {
             systemStreams0.err.flush()
           }
         }
+
+        if (unreported > 0) {
+          progress.pumped(unreported)
+          unreported = 0
+        }
       }
 
       override def write(dest: OutputStream, buf: Array[Byte], end: Int): Unit = {
+        unreported += end
         if (enableTicker && interactive()) {
           lastCharWritten = buf(end - 1).toChar
           synchronizer.synchronized {

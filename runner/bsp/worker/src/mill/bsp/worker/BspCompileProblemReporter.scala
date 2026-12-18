@@ -2,10 +2,11 @@ package mill.bsp.worker
 
 import ch.epfl.scala.bsp4j.*
 import ch.epfl.scala.{bsp4j => bsp}
-import mill.api.daemon.internal.{CompileProblemReporter, Problem}
+import mill.api.daemon.internal.{CompileProblemReporter, Problem, ProblemPosition}
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import scala.jdk.CollectionConverters.*
 import scala.util.chaining.scalaUtilChainingOps
 
 /**
@@ -118,20 +119,7 @@ private class BspCompileProblemReporter(
 
   // Computes the diagnostic related to the given Problem
   private def toDiagnostic(problem: Problem): Diagnostic = {
-    // Zinc's range starts at 1 whereas BSP at 0
-    def correctLine = (_: Int) - 1
-
-    val pos = problem.position
-    val line = pos.line.map(correctLine)
-    val start = new bsp.Position(
-      pos.startLine.map(correctLine).orElse(line).getOrElse[Int](0),
-      pos.startColumn.orElse(pos.pointer).getOrElse[Int](0)
-    )
-    val end = new bsp.Position(
-      pos.endLine.map(correctLine).orElse(line).getOrElse[Int](start.getLine.intValue()),
-      pos.endColumn.orElse(pos.pointer).getOrElse[Int](start.getCharacter.intValue())
-    )
-    new bsp.Diagnostic(new bsp.Range(start, end), problem.message).tap { d =>
+    new bsp.Diagnostic(toRange(problem.position), problem.message).tap { d =>
       // TODO: review whether this is a proper source or if it should better
       // something like "scala compiler" or "foo.bar.compile"
       d.setSource("mill")
@@ -145,7 +133,35 @@ private class BspCompileProblemReporter(
       problem.diagnosticCode.foreach { existingCode =>
         d.setCode(existingCode.code)
       }
+      // The compiler's fixes, which clients such as Metals offer as code actions
+      if (problem.actions.nonEmpty) {
+        val actions = problem.actions.map { a =>
+          val edits = a.edits.map(e => bsp.ScalaTextEdit(toRange(e.position), e.newText))
+          bsp.ScalaAction(a.title).tap { action =>
+            a.description.foreach(action.setDescription)
+            action.setEdit(bsp.ScalaWorkspaceEdit(edits.asJava))
+          }
+        }
+        d.setDataKind(bsp.DiagnosticDataKind.SCALA)
+        d.setData(bsp.ScalaDiagnostic().tap(_.setActions(actions.asJava)))
+      }
     }
+  }
+
+  private def toRange(pos: ProblemPosition): bsp.Range = {
+    // Zinc's range starts at 1 whereas BSP at 0
+    def correctLine = (_: Int) - 1
+
+    val line = pos.line.map(correctLine)
+    val start = new bsp.Position(
+      pos.startLine.map(correctLine).orElse(line).getOrElse[Int](0),
+      pos.startColumn.orElse(pos.pointer).getOrElse[Int](0)
+    )
+    val end = new bsp.Position(
+      pos.endLine.map(correctLine).orElse(line).getOrElse[Int](start.getLine.intValue()),
+      pos.endColumn.orElse(pos.pointer).getOrElse[Int](start.getCharacter.intValue())
+    )
+    new bsp.Range(start, end)
   }
 
   private def sendBuildPublishDiagnostics(
