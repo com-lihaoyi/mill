@@ -120,6 +120,10 @@ object foo extends ScalaModule {
 
 include::partial$example/scalalib/module/16-scala-nightlies.adoc[]
 
+=== Using a Scala release candidate version
+
+include::partial$example/scalalib/module/20-scala-release-candidates.adoc[]
+
 == Integrating Declarative and Programmatic Config
 
 === Custom Module Traits
