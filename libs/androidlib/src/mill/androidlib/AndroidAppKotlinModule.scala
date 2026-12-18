@@ -301,7 +301,7 @@ trait AndroidAppKotlinModule extends AndroidKotlinModule, AndroidAppModule { out
         "Renderer.layoutlibDataDir" -> layoutLibRuntimePath().path.toString,
         // the renderer bootstraps layoutlib in an isolated classloader built from these
         "Renderer.layoutlibClassPath" -> paths(
-          (composePreviewRenderer() ++ layoutLibRenderer() :+ androidSdkModule().androidJarPath())
+          (composePreviewRenderer() ++ layoutLibRenderer() :+ androidPlatform().androidJar)
             .map(_.path)
         ),
         "Renderer.testRuntimeResourceDirs" -> paths(androidLibraryResources().map(_.path)),
