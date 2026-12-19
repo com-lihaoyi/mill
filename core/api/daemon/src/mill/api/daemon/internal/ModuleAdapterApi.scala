@@ -1,6 +1,6 @@
 package mill.api.daemon.internal
 
-import scala.reflect.{ClassTag, classTag}
+import scala.reflect.ClassTag
 
 trait ModuleAdapterApi {
 
@@ -15,8 +15,8 @@ trait ModuleAdapterApi {
    * @tparam T The adapted type
    * @return `Some(module)` if the module can be adapted, `None` otherwise.
    */
-  def adaptTo[T: ClassTag]: Option[T] = {
-    val rt: Class[?] = classTag[T].runtimeClass
+  def adaptTo[T: ClassTag as ct]: Option[T] = {
+    val rt: Class[?] = ct.runtimeClass
     // In case we already implement the interface in question, use it directly
     if (rt.isAssignableFrom(this.getClass())) Some(this.asInstanceOf[T])
     else None

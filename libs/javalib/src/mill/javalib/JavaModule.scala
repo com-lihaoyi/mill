@@ -44,7 +44,7 @@ import mill.javalib.publish.Artifact
 import mill.util.{JarManifest, JdkCommandsModule, Jvm}
 
 import java.io.File
-import scala.reflect.{ClassTag, classTag}
+import scala.reflect.ClassTag
 import scala.util.chaining.scalaUtilChainingOps
 
 /**
@@ -91,8 +91,8 @@ trait JavaModule
   private[mill] override def genIdeaInternal: () => GenIdeaInternalApi =
     () => adaptTo[GenIdeaInternalApi].get
 
-  override def adaptTo[T: ClassTag]: Option[T] = {
-    val rt = classTag[T].runtimeClass
+  override def adaptTo[T: ClassTag as ct]: Option[T] = {
+    val rt = ct.runtimeClass
     if (rt == classOf[BspJavaModuleApi]) Some(bspExt().asInstanceOf[T])
     else if (rt == classOf[GenIdeaInternalApi]) Some(genIdeaInternalExt().asInstanceOf[T])
     else if (rt == classOf[GenEclipseInternalApi]) Some(genEclipseInternalExt().asInstanceOf[T])

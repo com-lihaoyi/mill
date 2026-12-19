@@ -17,7 +17,7 @@ import mill.{Args, T}
 import os.{Path, ProcessOutput}
 import mill.constants.EnvVars
 
-import scala.reflect.{ClassTag, classTag}
+import scala.reflect.ClassTag
 
 /**
  * Trait that provides the functionality around running JVM code: forked in subprocesses via [[run]],
@@ -31,8 +31,8 @@ trait RunModule extends WithJvmWorkerModule with RunModuleApi {
   @deprecated("Use adaptTo[BspRunModuleApi] instead", "Mill after 1.4.1")
   private[mill] def bspRunModule: () => BspRunModuleApi = () => adaptTo[BspRunModuleApi].get
 
-  override def adaptTo[T: ClassTag]: Option[T] = {
-    val rt = classTag[T].runtimeClass
+  override def adaptTo[T: ClassTag as ct]: Option[T] = {
+    val rt = ct.runtimeClass
     if (rt == classOf[BspRunModuleApi]) Some(bspExt().asInstanceOf[T])
     else super.adaptTo[T]
   }
