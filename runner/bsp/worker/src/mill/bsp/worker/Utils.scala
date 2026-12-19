@@ -13,9 +13,9 @@ import ch.epfl.scala.bsp4j.{
 }
 import mill.api.ExecResult.{Skipped, Success}
 import mill.api.daemon.internal.{
-  ExecutionResultsApi,
   EvaluatorApi,
-  JavaModuleApi,
+  ExecutionResultsApi,
+  JavaModuleDepsApi,
   ModuleApi,
   PathRefApi,
   TaskApi
@@ -221,7 +221,7 @@ object Utils {
 
     val graph: IndexedSeq[Array[Int]] = indexToModule.map { m =>
       val deps = m match {
-        case jm: JavaModuleApi => jm.moduleDepsChecked ++ jm.compileModuleDepsChecked
+        case jm: JavaModuleDepsApi => jm.moduleDepsChecked ++ jm.compileModuleDepsChecked
         case _ => Nil
       }
       deps.flatMap(moduleToIndex.get).toArray

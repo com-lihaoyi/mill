@@ -9,13 +9,17 @@ import mill.api.daemon.internal.internal
 import mill.api.{ModuleCtx, PathRef}
 import mill.javalib.{BoundDep, Dep, JavaModule}
 import mill.api.JsonFormatters.given
+
+// TODO: Rename to GenIdeaInternalModule
 trait GenIdeaModule extends mill.api.Module with GenIdeaInternalApi {
   private[mill] val jarCollector: PartialFunction[PathRef, Path] = {
     case p if p.path.ext == "jar" => p.path.toNIO
   }
 
   def javaModuleRef: mill.api.ModuleRef[JavaModule]
+
   private lazy val javaModule = javaModuleRef()
+
   private[mill] def allMvnDeps = Task {
     Seq(
       javaModule.coursierDependencyTask(),
@@ -82,7 +86,7 @@ trait GenIdeaModule extends mill.api.Module with GenIdeaInternalApi {
     val resolvedLibraryCp = externalLibraryDependencies().map(_.path.toNIO)
     val facets = javaModule.ideaJavaModuleFacets(ideaConfigVersion)()
     val configFileContributions = javaModule.ideaConfigFiles(ideaConfigVersion)()
-    val resolvedCompilerOutput = ideaCompileOutput().path.toNIO
+    val resolvedCompilerOutput = ideaCompileOutput()
     val resolvedScalaVersion = scalaVersion()
     val resources = javaModule.resources().map(_.path.toNIO)
     val generatedSources = moduleGeneratedSources().map(_.path.toNIO)
@@ -106,9 +110,8 @@ trait GenIdeaModule extends mill.api.Module with GenIdeaInternalApi {
     )
   }
 
-  // TODO: Change to Task.Simple[os.Path], since we don't care about the content hash
-  private[mill] override def ideaCompileOutput: Task.Simple[PathRef] = Task(persistent = true) {
-    PathRef(Task.dest / "classes")
+  private[mill] override def ideaCompileOutput: Task.Simple[Path] = Task(persistent = true) {
+    (Task.dest / "classes").toNIO
   }
 
 }

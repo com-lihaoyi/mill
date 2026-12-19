@@ -13,10 +13,16 @@ import ch.epfl.scala.bsp4j.{
   JvmTestEnvironmentParams,
   JvmTestEnvironmentResult
 }
-import mill.api.daemon.internal.{JavaModuleApi, RunModuleApi, TestModuleApi}
+import mill.api.daemon.internal.bsp.BspRunModuleApi
+import mill.api.daemon.internal.{
+  JavaModuleBspCompileApi,
+  JavaModuleDepsApi,
+  ModuleAdapter,
+  TestModuleApi
+}
 import mill.bsp.worker.Utils.sanitizeUri
-import java.util.concurrent.CompletableFuture
 
+import java.util.concurrent.CompletableFuture
 import scala.jdk.CollectionConverters.*
 
 private trait EndpointsJvm extends JvmBuildServer with EndpointsApi {
@@ -46,8 +52,11 @@ private trait EndpointsJvm extends JvmBuildServer with EndpointsApi {
   )(using name: sourcecode.Name): CompletableFuture[V] = {
     handlerTasks(
       targetIds = _ => targetIds,
-      tasks = { case m: (RunModuleApi & TestModuleApi & JavaModuleApi) =>
-        m.bspRunModule().bspJvmTestEnvironment
+      tasks = {
+        case ModuleAdapter[BspRunModuleApi](m)
+            if m.adaptTo[TestModuleApi].isDefined &&
+              m.adaptTo[JavaModuleDepsApi].isDefined =>
+          m.bspJvmTestEnvironment
       },
       requestDescription = "Getting JVM test environment of {}",
       originId = originId
@@ -91,7 +100,10 @@ private trait EndpointsJvm extends JvmBuildServer with EndpointsApi {
   )(using name: sourcecode.Name): CompletableFuture[V] = {
     handlerTasks(
       targetIds = _ => targetIds,
-      tasks = { case m: RunModuleApi => m.bspRunModule().bspJvmRunEnvironment },
+      tasks = {
+        case ModuleAdapter[BspRunModuleApi](m) =>
+          m.bspJvmRunEnvironment
+      },
       requestDescription = "Getting JVM run environment of {}",
       originId = originId
     ) { (ctx, _) =>
@@ -117,7 +129,7 @@ private trait EndpointsJvm extends JvmBuildServer with EndpointsApi {
     handlerTasks(
       targetIds = _ => params.getTargets.asScala,
       tasks = {
-        case m: JavaModuleApi =>
+        case ModuleAdapter[JavaModuleBspCompileApi](m) =>
           m.bspCompileClasspath(sessionInfo.clientType.mergeResourcesIntoClasses)
       },
       requestDescription = "Getting JVM compile class path of {}",
