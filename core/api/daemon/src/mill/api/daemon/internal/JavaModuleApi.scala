@@ -29,14 +29,16 @@ trait JavaModuleApi extends JavaModuleDepsApi with JavaModuleBspCompileApi {
    * Internal access to some GenIdea helper tasks
    */
   @deprecated("Use adaptTo[GenIdeaInternalApi] instead", "Mill after 1.4.1")
-  private[mill] def genIdeaInternal: () => GenIdeaInternalApi = () => adaptTo[GenIdeaInternalApi].get
+  private[mill] def genIdeaInternal: () => GenIdeaInternalApi =
+    () => adaptTo[GenIdeaInternalApi].get
 
   /**
    *  Internal access to some GenEclipse helper tasks. These are used when constructing the necessary information to
    *  create a resolved module. This in turn will be used later for creating the actual Eclipse JDT project files!
    */
   @deprecated("Use adaptTo[GenEclipseInternalApi] instead", "Mill after 1.4.1")
-  private[mill] def genEclipseInternal: () => GenEclipseInternalApi = () => adaptTo[GenEclipseInternalApi].get
+  private[mill] def genEclipseInternal: () => GenEclipseInternalApi =
+    () => adaptTo[GenEclipseInternalApi].get
 
 }
 

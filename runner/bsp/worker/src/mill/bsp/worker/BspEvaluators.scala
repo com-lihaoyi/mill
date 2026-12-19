@@ -12,7 +12,6 @@ import mill.api.daemon.internal.{
   TaskApi
 }
 import mill.api.daemon.internal.bsp.BspJavaModuleApi
-import mill.constants.DebugLog
 
 /**
  * Manages BSP module discovery and lookup for a Mill build.

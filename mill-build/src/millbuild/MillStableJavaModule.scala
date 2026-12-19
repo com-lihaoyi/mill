@@ -122,8 +122,12 @@ trait MillStableJavaModule extends MillPublishJavaModule with Mima {
     // internal APIs
     ProblemFilter.exclude[Problem]("mill.api.daemon.internal.idea.*"),
     // Added method with default-impl, assumed almost safe, since final module objects will be compiled against the new version.
-    ProblemFilter.exclude[ReversedMissingMethodProblem]("mill.javalib.JavaModule.mill$javalib$JavaModule$$super$adaptTo"),
-    ProblemFilter.exclude[ReversedMissingMethodProblem]("mill.javalib.RunModule.mill$javalib$RunModule$$super$adaptTo")
+    ProblemFilter.exclude[ReversedMissingMethodProblem](
+      "mill.javalib.JavaModule.mill$javalib$JavaModule$$super$adaptTo"
+    ),
+    ProblemFilter.exclude[ReversedMissingMethodProblem](
+      "mill.javalib.RunModule.mill$javalib$RunModule$$super$adaptTo"
+    )
   )
 
   def mimaPreviousVersions: T[Seq[String]] = Settings.mimaBaseVersions

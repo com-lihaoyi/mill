@@ -9,9 +9,9 @@ trait ModuleAdapterApi {
    *
    * In pattern matches, you can also use [[ModuleAdapter]] as an extractor.
    *
-   * If your module supports additional adapters, you typically override 
+   * If your module supports additional adapters, you typically override
    * this method and call `super.adaptTo`, if you couldn't provide an adapter.
-   * 
+   *
    * @tparam T The adapted type
    * @return `Some(module)` if the module can be adapted, `None` otherwise.
    */
