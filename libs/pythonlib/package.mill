@@ -23,11 +23,16 @@ object `package` extends MillPublishScalaModule with BuildInfo {
   def buildInfoObjectName = "ToolVersions"
   def buildInfoStaticCompiled = true
   def buildInfoMembers = Task {
-    val Requirement = """(\S+)==(\S+)""".r
-    os.read.lines(toolRequirements().path).collect {
-      case Requirement(tool, version) =>
-        BuildInfo.Value(tool, version, s"Default version of $tool.")
-    }
+    // Only `<tool>==<version>` lines are supported, anything else fails the build
+    val Requirement = """([A-Za-z0-9._-]+)==([0-9][0-9A-Za-z.]*)""".r
+    os.read.lines(toolRequirements().path).map(_.trim)
+      .filterNot(line => line.isEmpty || line.startsWith("#"))
+      .map {
+        case Requirement(tool, version) =>
+          BuildInfo.Value(tool, version, s"Default version of $tool.")
+        case line =>
+          Task.fail(s"Unsupported line in ${toolRequirements().path}: $line")
+      }
   }
 
   override object test extends MillScalaTests {
