@@ -7539,6 +7539,50 @@ node43 -> node39;
           </div>
          </div>
         </div>
+        <div class="documentableElement" id="scalaJSExperimentalUseCustomDescriptors-0" data-f-keywords="override" data-f-inherited="ScalaJSTests">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"><span t="k">override </span></span><span class="kind"><span t="k">def </span></span><a href="ScalaJSConfigModule$ScalaJSConfigTests.html#scalaJSExperimentalUseCustomDescriptors-0" t="n" class="documentableName ">scalaJSExperimentalUseCustomDescriptors</a>: <a href="../../api/Task$$Simple.html" t="t">Simple</a>[<span data-unresolved-link="" t="t">Boolean</span>]
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Enables experimental WebAssembly Custom Descriptors. Disabled by default.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Enables experimental WebAssembly Custom Descriptors. Disabled by default.</p>
+              <p>Requires Scala.js &gt;= 1.23.0 and either <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">scalaJSUseWebAssembly</a> or <span data-unresolved-link="">api.ModuleKind.WasmModule</span>. The host must support the Custom Descriptors proposal. For ESModule output, this enables <code>@JSExport</code> and <code>@JSExportAll</code>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Definition Classes</dt>
+              <dd class="body-medium">
+               <div>
+                <a href="../ScalaJSModule$ScalaJSTests.html#scalaJSExperimentalUseCustomDescriptors-0">ScalaJSTests</a> -&gt; <a href="../ScalaJSModule.html">ScalaJSModule</a>
+               </div>
+              </dd>
+              <dt class="body-small">Inherited from:</dt>
+              <dd class="body-medium">
+               <a href="../ScalaJSModule$ScalaJSTests.html#scalaJSExperimentalUseCustomDescriptors-0">ScalaJSTests</a>
+              </dd>
+              <dt class="body-small">Source</dt>
+              <dd class="body-medium">
+               <a href="https://github.com/com-lihaoyi/mill/blob/main/out/website/apidocs/compile.dest/libs/scalajslib/src/mill/scalajslib/ScalaJSModule.scala" target="_blank">ScalaJSModule.scala</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
         <div class="documentableElement" id="scalaJSImportMap-0" data-f-inherited="ScalaJSModule">
          <div class="documentableElement-expander">
           <button class="icon-button ar show-content"></button>
@@ -7921,7 +7965,7 @@ node43 -> node39;
              <div class="doc">
               <p>Specifies whether to use the WebAssembly backend. Requires Scala.js &gt;= 1.17.0. When using this setting, the following properties must also hold:</p>
               <ul>
-               <li><code>moduleKind = ModuleKind.ESModule</code></li>
+               <li><code>moduleKind = ModuleKind.ESModule</code> (and ECMAScript 2022+ with Scala.js &gt;= 1.22.0)</li>
                <li><code>moduleSplitStyle = ModuleSplitStyle.FewestModules</code></li>
               </ul>
              </div>
@@ -7931,7 +7975,7 @@ node43 -> node39;
               <dd class="body-medium">
                <div>
                 <div>
-                 <p>Currently, the WebAssembly backend silently ignores <code>@JSExport</code> and <code>@JSExportAll</code> annotations. This behavior may change in the future, either by making them warnings or errors, or by adding support for them. All other language features are supported.</p>
+                 <p>The WebAssembly backend ignores <code>@JSExport</code> and <code>@JSExportAll</code> unless <a href="../ScalaJSModule.html#scalaJSExperimentalUseCustomDescriptors-0">scalaJSExperimentalUseCustomDescriptors</a> is enabled with Scala.js &gt;= 1.23.0. <span data-unresolved-link="">api.ModuleKind.WasmModule</span> enables the backend automatically, without this setting or an ECMAScript version requirement, and disables JavaScript interop.</p>
                 </div>
                </div>
               </dd>
@@ -7970,12 +8014,12 @@ node43 -> node39;
            <div class="originInfo"></div>
            <div class="memberDocumentation">
             <div class="documentableBrief doc">
-             <p>Enables WebAssembly JavaScript Promise Integration (JSPI).</p>
+             <p>Enables WebAssembly JavaScript Promise Integration (JSPI) for <code>js.async</code>/<code>js.await</code>.</p>
             </div>
             <div class="cover">
              <div class="doc">
-              <p>Enables WebAssembly JavaScript Promise Integration (JSPI).</p>
-              <p>Requires <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">scalaJSUseWebAssembly</a> and Scala.js &gt;= 1.22.0.</p>
+              <p>Enables WebAssembly JavaScript Promise Integration (JSPI) for <code>js.async</code>/<code>js.await</code>.</p>
+              <p>Requires Scala.js &gt;= 1.22.0 and either <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">scalaJSUseWebAssembly</a> or <span data-unresolved-link="">api.ModuleKind.WasmModule</span>. Note that <code>js.async</code>/<code>js.await</code> require JavaScript interop (<code>ModuleKind.ESModule</code>); this setting has no effect in bare <span data-unresolved-link="">api.ModuleKind.WasmModule</span> builds where JavaScript interop is disabled.</p>
              </div>
              <h2 class="h200">Attributes</h2>
              <dl class="attributes attributes-small">

@@ -201,11 +201,44 @@ node7 -> node2;
            <div class="originInfo"></div>
            <div class="memberDocumentation">
             <div class="documentableBrief doc">
-             <p>A WebAssembly Component (WASI Component Model). Only supported by Scala.js linkers that implement the Component Model, such as the <a href="https://github.com/scala-wasm/scala-wasm">scala-wasm</a> fork (see <a href="../ScalaJSModule.html#scalaJSOrganization-0">mill.scalajslib.ScalaJSModule.scalaJSOrganization</a>). Requires <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">mill.scalajslib.ScalaJSModule.scalaJSUseWebAssembly</a>.</p>
+             <p>A WebAssembly component implementing the Component Model. Requires a Scala.js linker that supports the Component Model (such as <a href="https://github.com/scala-wasm/scala-wasm">scala-wasm</a>, configured via <a href="../ScalaJSModule.html#scalaJSOrganization-0">mill.scalajslib.ScalaJSModule.scalaJSOrganization</a>) and <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">mill.scalajslib.ScalaJSModule.scalaJSUseWebAssembly</a>.</p>
             </div>
             <div class="cover">
              <div class="doc">
-              <p>A WebAssembly Component (WASI Component Model). Only supported by Scala.js linkers that implement the Component Model, such as the <a href="https://github.com/scala-wasm/scala-wasm">scala-wasm</a> fork (see <a href="../ScalaJSModule.html#scalaJSOrganization-0">mill.scalajslib.ScalaJSModule.scalaJSOrganization</a>). Requires <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">mill.scalajslib.ScalaJSModule.scalaJSUseWebAssembly</a>.</p>
+              <p>A WebAssembly component implementing the Component Model. Requires a Scala.js linker that supports the Component Model (such as <a href="https://github.com/scala-wasm/scala-wasm">scala-wasm</a>, configured via <a href="../ScalaJSModule.html#scalaJSOrganization-0">mill.scalajslib.ScalaJSModule.scalaJSOrganization</a>) and <a href="../ScalaJSModule.html#scalaJSUseWebAssembly-0">mill.scalajslib.ScalaJSModule.scalaJSUseWebAssembly</a>.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Source</dt>
+              <dd class="body-medium">
+               <a href="https://github.com/com-lihaoyi/mill/blob/main/out/website/apidocs/compile.dest/libs/scalajslib/src/mill/scalajslib/api/ModuleKind.scala" target="_blank">ModuleKind.scala</a>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="WasmModule-0" data-f-keywords="case">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="signature-short"><span class="modifiers"><span t="k">case </span></span><span class="kind"></span><a href="ModuleKind.html#WasmModule-0" t="n" class="documentableName ">WasmModule</a><span t="k"> extends </span><a href="ModuleKind.html" t="t">ModuleKind</a></span><span class="signature-long"></span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>A bare WebAssembly module, without JavaScript interop or glue code. Requires Scala.js &gt;= 1.23.0. This module kind enables the Wasm backend automatically. Running or testing via Mill requires <code>JsEnvConfig.NodeJs</code> with a Wasm 3.0-capable Node.js runtime (such as Node.js 25+) and, for tests, a framework whose runtime does not use JavaScript interop (such as <a href="../TestScalaJSModule$$Junit4ScalaJs.html">mill.scalajslib.TestScalaJSModule.Junit4ScalaJs</a>).</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>A bare WebAssembly module, without JavaScript interop or glue code. Requires Scala.js &gt;= 1.23.0. This module kind enables the Wasm backend automatically. Running or testing via Mill requires <code>JsEnvConfig.NodeJs</code> with a Wasm 3.0-capable Node.js runtime (such as Node.js 25+) and, for tests, a framework whose runtime does not use JavaScript interop (such as <a href="../TestScalaJSModule$$Junit4ScalaJs.html">mill.scalajslib.TestScalaJSModule.Junit4ScalaJs</a>).</p>
              </div>
              <h2 class="h200">Attributes</h2>
              <dl class="attributes attributes-small">

@@ -59,12 +59,12 @@
 </span><span line-number="3" class=""><span class="tooltip-container"></span>
 </span><span line-number="4" class=""><span class="tooltip-container"></span>object `package` extends mill.meta.MillBuildRootModule {
 </span><span line-number="5" class=""><span class="tooltip-container"></span>
-</span><span line-number="6" class=""><span class="tooltip-container"></span> def scalaJSVersion = "1.20.2" // Put here the Scala.js version you'd like to use
+</span><span line-number="6" class=""><span class="tooltip-container"></span> def scalaJSVersion = "1.23.0" // Put here the Scala.js version you'd like to use
 </span><span line-number="7" class=""><span class="tooltip-container"></span>
 </span><span line-number="8" class=""><span class="tooltip-container"></span> def mvnDeps = Seq(
 </span><span line-number="9" class=""><span class="tooltip-container"></span>   mvn"com.lihaoyi::mill-libs-scalajslib-config-1:${mill.api.BuildInfo.millVersion}",
 </span><span line-number="10" class=""><span class="tooltip-container"></span>   mvn"org.scala-js:scalajs-linker_2.13:$scalaJSVersion",
-</span><span line-number="11" class=""><span class="tooltip-container"></span>   mvn"org.scala-js:scalajs-js-envs_2.13:1.4.0"
+</span><span line-number="11" class=""><span class="tooltip-container"></span>   mvn"org.scala-js:scalajs-js-envs_2.13:1.7.0"
 </span><span line-number="12" class=""><span class="tooltip-container"></span> )
 </span><span line-number="13" class=""><span class="tooltip-container"></span>}
 </span></code></pre>
