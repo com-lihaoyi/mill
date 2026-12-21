@@ -1,11 +1,12 @@
 package build.libs.pythonlib
 
 import mill.*
+import mill.contrib.buildinfo.BuildInfo
 import millbuild.*
 
 // TODO change MillPublishScalaModule to MillStableScalaModule after mill version with pythonlib is released,
 //  because currently there is no previous artifact version
-object `package` extends MillPublishScalaModule {
+object `package` extends MillPublishScalaModule with BuildInfo {
   // we depend on scalalib for re-using some common infrastructure (e.g. License
   // management of projects), NOT for reusing build logic
   def moduleDeps = Seq(build.libs.javalib)
@@ -15,6 +16,24 @@ object `package` extends MillPublishScalaModule {
     )
 
   def testModuleDeps = super.testModuleDeps
+
+  // Kept in requirements.txt format so that Dependabot can keep them up to date
+  def toolRequirements = Task.Source("tools/requirements.txt")
+  def buildInfoPackageName = "mill.pythonlib"
+  def buildInfoObjectName = "ToolVersions"
+  def buildInfoStaticCompiled = true
+  def buildInfoMembers = Task {
+    // Only `<tool>==<version>` lines are supported, anything else fails the build
+    val Requirement = """([A-Za-z0-9._-]+)==([0-9][0-9A-Za-z.]*)""".r
+    os.read.lines(toolRequirements().path).map(_.trim)
+      .filterNot(line => line.isEmpty || line.startsWith("#"))
+      .map {
+        case Requirement(tool, version) =>
+          BuildInfo.Value(tool, version, s"Default version of $tool.")
+        case line =>
+          Task.fail(s"Unsupported line in ${toolRequirements().path}: $line")
+      }
+  }
 
   override object test extends MillScalaTests {
     override def selectiveInputs = Seq(

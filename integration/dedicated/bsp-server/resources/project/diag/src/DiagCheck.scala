@@ -7,4 +7,8 @@ object DiagCheck {
 
   println(thing)
 
+  // A warning with a fix the compiler offers: `.toFloat`
+  def count: Int = 3
+  val widened: Float = count
+
 }

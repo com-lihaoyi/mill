@@ -28,7 +28,7 @@ trait UvModule extends Module {
   }
 
   /** The uv version Mill downloads and uses. */
-  def uvVersion: T[String] = Task { "0.10.4" }
+  def uvVersion: T[String] = Task { ToolVersions.uv }
 
   /** URL of the platform-specific uv archive Mill downloads. */
   def uvDownloadUrl: T[String] = Task {
@@ -225,6 +225,7 @@ object UvModule {
       offline: Boolean
   ): Either[String, os.Path] = {
     val cache = FileCache()
+      .withUserAgent(mill.util.UserAgent.millWithCoursier)
       .withChecksums(Seq(Some("SHA-256")))
       .withCachePolicies(
         if (offline) Seq(CachePolicy.LocalOnly)

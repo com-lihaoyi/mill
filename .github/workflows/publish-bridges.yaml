@@ -3,6 +3,8 @@ name: Publish Bridges
 # Manually-triggered github action to publish mill-scala-compiler-bridges jars,
 # since those do not change frequently enough to be worth including in the main
 # publishing workflow that runs every Mill version
+#
+# To check what's already published, run `cs complete-dep com.lihaoyi:mill-scala-compiler-bridge`
 on:
   workflow_dispatch:
     inputs:
@@ -27,10 +29,10 @@ jobs:
       LC_ALL: "en_US.UTF-8"
       REPO_ACCESS_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
       MILL_COMPILER_BRIDGE_VERSIONS: ${{ inputs.bridge_versions }}
+
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
 
-      - run: ./mill mill.scalalib.PublishModule/ --publishArtifacts bridge.__.publishArtifacts
-
-
+      - name: Publish Bridges ${{ inputs.bridge_versions }}
+        run: ./mill mill.javalib.SonatypeCentralPublishModule/ --publishArtifacts bridge.__.publishArtifacts
