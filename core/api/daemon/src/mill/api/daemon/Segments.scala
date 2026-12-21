@@ -1,5 +1,7 @@
 package mill.api.daemon
 
+import mill.constants.EnvVars
+
 import scala.math.Ordering.Implicits.seqOrdering
 
 /**
@@ -77,7 +79,12 @@ object Segments {
   def apply(items: Seq[Segment]): Segments = new Segments(items.toVector)
   def labels(values: String*): Segments = Segments(values.map(Segment.Label(_)).toVector)
   // experimental, see https://github.com/com-lihaoyi/mill/issues/7027
-  private[mill] def useSlashSyntax: Option[Boolean] = sys.env.get("MILL_USE_SLASH_SYNTAX").map(_ == "1")
-    .orElse(sys.props.get(classOf[Segments].getName + ".useSlashSyntax").map(_ == "1"))
+  private[mill] def useSlashSyntax: Option[Boolean] = {
+    // User/env preference
+    sys.env.get(EnvVars.MILL_USE_SLASH_SYNTAX).map(_ == "1")
+      // runtime-persistent preference - to stay consistent with the initial argument
+      .orElse(sys.props.get(classOf[Segments].getName + ".useSlashSyntax").map(_ == "1"))
+  }
+
   def segmentSeparator: String = if (useSlashSyntax.getOrElse(false)) "/" else "."
 }
