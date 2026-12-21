@@ -4,7 +4,8 @@ import mill.api.daemon.internal.TaskApi
 
 trait MillBuildRootModuleApi {
 
-  def bspScriptIgnoreAll: TaskApi[Seq[String]]
+  def bspScriptOptions: TaskApi[BspScriptOptions]
+
 }
 
 object MillBuildRootModuleApi {
@@ -17,22 +18,20 @@ object MillBuildRootModuleApi {
     "**/target/"
   )
 
-  def bspScriptIgnore(evaluators: Seq[EvaluatorApi]): Seq[String] = {
-    evaluators.iterator
+  def bspScriptOptions(evaluators: Seq[EvaluatorApi]): BspScriptOptions = {
+    val finalResult = evaluators.iterator
       .flatMap { ev =>
-        val bspScriptIgnoreTasks: Seq[TaskApi[Seq[String]]] =
-          Seq(ev.rootModule).collect { case m: MillBuildRootModuleApi => m.bspScriptIgnoreAll }
-
+        val bspScriptIgnoreTasks: Seq[TaskApi[BspScriptOptions]] =
+          Seq(ev.rootModule).collect { case m: MillBuildRootModuleApi => m.bspScriptOptions }
         if (bspScriptIgnoreTasks.nonEmpty) {
-          Some(
-            ev.executeApi(bspScriptIgnoreTasks)
-              .values
-              .get
-              .flatMap { case sources: Seq[String] => sources }
-          )
+          ev.executeApi(bspScriptIgnoreTasks)
+            .values
+            .get
+            .headOption
         } else None
       }
       .nextOption()
-      .getOrElse(defaultBspScriptIgnore)
+      .getOrElse(BspScriptOptions(true, defaultBspScriptIgnore))
+    finalResult
   }
 }

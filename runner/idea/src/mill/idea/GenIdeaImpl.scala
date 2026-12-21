@@ -337,11 +337,12 @@ class GenIdeaImpl(
         moduleName(m.segments)
       )
 
-    // Get bspScriptIgnore rules (same as BSP integration)
-    val bspScriptIgnore: Seq[String] = MillBuildRootModuleApi.bspScriptIgnore(evaluators)
+    // Get bspScriptIgnore options, same as BSP integration
+    val bspScriptOptions =
+      MillBuildRootModuleApi.bspScriptOptions(evaluators)
 
     // Create IgnoreNode from bspScriptIgnore patterns
-    val ignoreRules = bspScriptIgnore
+    val ignoreRules = bspScriptOptions.scriptIgnoreAll
       .filter(l => !l.startsWith("#"))
       .map(pattern => (pattern, FastIgnoreRule(pattern)))
 
@@ -350,7 +351,7 @@ class GenIdeaImpl(
     // Extract directory prefixes from negation patterns (patterns starting with !)
     // These directories need to be walked even if they're ignored, because they contain
     // negated (un-ignored) files
-    val negationPatternDirs: Set[String] = bspScriptIgnore
+    val negationPatternDirs: Set[String] = bspScriptOptions.scriptIgnoreAll
       .filter(l => !l.startsWith("#") && l.startsWith("!"))
       .flatMap { pattern =>
         val withoutNegation = pattern.drop(1) // Remove the '!' prefix
@@ -395,11 +396,15 @@ class GenIdeaImpl(
 
     // Discover script files
     val outDir = evaluators.headOption.map(e => os.Path(e.outPathJava)).getOrElse(workDir / "out")
-    val scriptFiles = new mill.eval.ScriptModuleInit().discoverScriptFiles(
-      workDir,
-      outDir,
-      skipPath
-    )
+    val scriptFiles = if (bspScriptOptions.enabled) {
+      new mill.eval.ScriptModuleInit().discoverScriptFiles(
+        workDir,
+        outDir,
+        skipPath
+      )
+    } else {
+      Seq.empty
+    }
 
     val fixedFiles: Seq[(os.SubPath, Elem)] = Seq(
       Tuple2(os.sub / "misc.xml", miscXmlTemplate(jdkInfo)),
