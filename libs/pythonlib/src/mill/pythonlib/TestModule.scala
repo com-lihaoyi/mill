@@ -140,7 +140,7 @@ object TestModule {
   trait Pytest extends PythonModule with TestModule {
 
     override def pythonToolDeps: T[Seq[String]] = Task {
-      super.pythonToolDeps() ++ Seq("pytest==9.1.1")
+      super.pythonToolDeps() ++ Seq(s"pytest==${ToolVersions.pytest}")
     }
 
     protected def testTask(args: Task[Seq[String]]) = Task.Anon {

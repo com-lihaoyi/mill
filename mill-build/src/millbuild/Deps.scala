@@ -20,7 +20,7 @@ object Deps {
   val scalaVersionJava11 = "3.7.4"
   val scala2Version = "2.13.18"
   // The Scala 2.12.x version to use for some workers
-  val workerScalaVersion212 = "2.12.20"
+  val workerScalaVersion212 = "2.12.21"
   val sbtScalaVersion212 = workerScalaVersion212
 
   val testScala213Version = "2.13.18"
@@ -31,7 +31,7 @@ object Deps {
   val testScala33Version = "3.3.7"
 
   object Scalajs_1 {
-    val scalaJsVersion = "1.22.0"
+    val scalaJsVersion = "1.23.0"
     val scalajsEnvJsdomNodejs =
       mvn"org.scala-js::scalajs-env-jsdom-nodejs:1.1.1".withDottyCompat(scalaVersion)
     val scalajsEnvExoegoJsdomNodejs =
@@ -51,6 +51,8 @@ object Deps {
     val scalajsLinkerInterface =
       mvn"org.scala-js::scalajs-linker-interface:$scalaJsVersion".withDottyCompat(scalaVersion)
     val scalajsImportMap =
+      mvn"com.armanbilge::scalajs-importmap:0.2.0".withDottyCompat(scalaVersion)
+    val scalajsImportMap_1_16 =
       mvn"com.armanbilge::scalajs-importmap:0.1.1".withDottyCompat(scalaVersion)
   }
 
@@ -102,7 +104,7 @@ object Deps {
   val asmTree = mvn"org.ow2.asm:asm-tree:${asmVersion}"
 
   val bloopConfig = mvn"ch.epfl.scala::bloop-config:1.5.5".withDottyCompat(scalaVersion)
-  val bouncyCastleVersion = "1.86"
+  val bouncyCastleVersion = "1.87"
   val keytoolDeps = Seq(
     mvn"org.bouncycastle:bcpkix-jdk18on:${bouncyCastleVersion}",
     mvn"org.bouncycastle:bcprov-jdk18on:${bouncyCastleVersion}",
@@ -111,8 +113,8 @@ object Deps {
   val bouncyCastleProv = mvn"org.bouncycastle:bcprov-jdk18on:${bouncyCastleVersion}"
   val bouncyCastlePgp = mvn"org.bouncycastle:bcpg-jdk18on:${bouncyCastleVersion}"
 
-  val classgraph = mvn"io.github.classgraph:classgraph:4.8.200"
-  val coursierVersion = "2.1.26"
+  val classgraph = mvn"io.github.classgraph:classgraph:4.8.201"
+  val coursierVersion = "2.1.27"
   val coursier = mvn"io.get-coursier::coursier:$coursierVersion".withDottyCompat(scalaVersion)
   val coursierArchiveCache =
     mvn"io.get-coursier::coursier-archive-cache:$coursierVersion".withDottyCompat(scalaVersion)
@@ -125,7 +127,7 @@ object Deps {
   val coursierUtil =
     mvn"io.get-coursier::coursier-util:$coursierVersion".withDottyCompat(scalaVersion)
   val coursierVersions = mvn"io.get-coursier::versions:0.7.0".withDottyCompat(scalaVersion)
-  val coursierInterface = mvn"io.get-coursier:interface:1.0.30"
+  val coursierInterface = mvn"io.get-coursier:interface:1.0.31"
   val coursierJvm =
     mvn"io.get-coursier::coursier-jvm:$coursierVersion".withDottyCompat(scalaVersion)
 
@@ -139,7 +141,7 @@ object Deps {
     "25.2.0" -> mvn"com.vaadin:flow-plugin-base:25.2.0", // scala-steward:off
     "25.3.4" -> mvn"com.vaadin:flow-plugin-base:25.3.4" // scala-steward:off
   )
-  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.2"
+  val jibCore = mvn"com.google.cloud.tools:jib-core:0.28.4"
   val graphvizJava = Seq(
     mvn"guru.nidi:graphviz-java-min-deps:0.18.1",
     mvn"org.webjars.npm:viz.js-graphviz-java:2.1.3",
@@ -210,14 +212,14 @@ object Deps {
     mvn"org.scoverage::scalac-scoverage-serializer:${scoverage2Version}"
   val scalaparse = mvn"com.lihaoyi::scalaparse:${fastparse.version}"
   val scalatags = mvn"com.lihaoyi::scalatags:0.13.1".withDottyCompat(scalaVersion)
-  val scalaCliBsp = mvn"org.virtuslab.scala-cli:scala-cli-bsp:1.19.0"
+  val scalaCliBsp = mvn"org.virtuslab.scala-cli:scala-cli-bsp:1.20.0"
   val scalaXml = mvn"org.scala-lang.modules::scala-xml:2.5.0"
   // keep in sync with doc/antora/antory.yml
   val semanticDBscala_runtime = mvn"org.scalameta:::semanticdb-scalac:4.17.4"
   val semanticDbJava_runtime = mvn"com.sourcegraph:semanticdb-java:0.12.3"
   val semanticDbShared =
     mvn"org.scalameta:semanticdb-shared_2.13:${semanticDBscala_runtime.version}"
-  val sourcecode = mvn"com.lihaoyi::sourcecode:0.4.4"
+  val sourcecode = mvn"com.lihaoyi::sourcecode:0.4.6"
 
   val springBootTools_api =
     mvn"org.springframework.boot:spring-boot-loader-tools:3.3.0" // scala-steward:off
@@ -228,19 +230,19 @@ object Deps {
     mvn"io.quarkus:quarkus-core-deployment:3.31.4" // scala-steward:off
   val upickle = mvn"com.lihaoyi::upickle:4.4.3"
   val upickleNamedTuples = mvn"com.lihaoyi::upickle-implicits-named-tuples:${upickle.version}"
-  // Using "native-terminal-no-ffm" rather than just "native-terminal", as the GraalVM releases currently
-  // lacks support for FFM on Mac ARM. That should be fixed soon, see oracle/graal#8113.
-  val nativeTerminal = mvn"io.github.alexarchambault.native-terminal:native-terminal-no-ffm:0.0.9.1"
-  val zinc = mvn"org.scala-sbt::zinc:2.0.5"
+  // native-terminal uses FFM on Java >= 22, which requires GraalVM >= 25 for native images
+  // on AArch64 (see oracle/graal#8113 and Settings.graalvmJvmId)
+  val nativeTerminal = mvn"io.github.alexarchambault.native-terminal:native-terminal:0.1.0"
+  val zinc = mvn"org.scala-sbt::zinc:2.1.3"
   // keep in sync with doc/antora/antory.yml
   val bsp4j = mvn"ch.epfl.scala:bsp4j:2.2.0-M2"
   // https://github.com/google/gson/releases/tag/gson-parent-2.13.2
   val gson = mvn"com.google.code.gson:gson:2.15.0"
   val fansi = mvn"com.lihaoyi::fansi:0.5.1"
-  val javaparser = mvn"com.github.javaparser:javaparser-core:3.28.2"
+  val javaparser = mvn"com.github.javaparser:javaparser-core:3.29.0"
   val jarjarabrams = mvn"com.eed3si9n.jarjarabrams::jarjar-abrams-core:1.18.1"
   val requests = mvn"com.lihaoyi::requests:0.9.3"
-  val logback = mvn"ch.qos.logback:logback-classic:1.6.6"
+  val logback = mvn"ch.qos.logback:logback-classic:1.6.10"
   val sonatypeCentralClient = mvn"com.lumidion::sonatype-central-client-requests:0.6.0"
   val kotlinVersion = "2.1.20"
   val kspVersion = "2.0.1"
@@ -258,7 +260,7 @@ object Deps {
   val kotlinStdlib = mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
   val groovyVersion_lowerBound = "4.0.28"
   val groovyCompiler_lowerBound = mvn"org.apache.groovy:groovy:$groovyVersion_lowerBound"
-  val groovyVersion = "6.0.0"
+  val groovyVersion = "6.0.1"
   val groovyCompiler_runtime = mvn"org.apache.groovy:groovy:$groovyVersion"
 
   /** Used for the `mill init` from a Maven project. */
@@ -283,7 +285,7 @@ object Deps {
   val coursierJvmIndexVersion = "0.0.5"
   val gradleApi_api = mvn"dev.gradleplugins:gradle-api:8.11.1" // scala-steward:off
 
-  val androidTools = mvn"com.android.tools.build:gradle:9.5.1"
+  val androidTools = mvn"com.android.tools.build:gradle:9.5.2"
   val androidDataBindingCompiler = mvn"androidx.databinding:databinding-compiler:9.5.1"
   val androidDataBindingCompilerCommon =
     mvn"androidx.databinding:databinding-compiler-common:9.5.1"
@@ -306,7 +308,7 @@ object Deps {
       mvn"org.jetbrains.dokka:analysis-kotlin-descriptors:$dokkaVersion_runtime"
     val dokkaBase_runtime = mvn"org.jetbrains.dokka:dokka-base:$dokkaVersion_runtime"
     val dokkaCli_runtime = mvn"org.jetbrains.dokka:dokka-cli:$dokkaVersion_runtime"
-    val errorProneCore_runtime = mvn"com.google.errorprone:error_prone_core:2.52.0"
+    val errorProneCore_runtime = mvn"com.google.errorprone:error_prone_core:2.54.0"
     val freemarker_runtime = mvn"org.freemarker:freemarker:2.3.35"
     val jupiterInterface_runtime = mvn"com.github.sbt.junit:jupiter-interface:0.13.3"
     val jupiterInterface6_runtime = mvn"com.github.sbt.junit:jupiter-interface:0.19.0"
@@ -317,7 +319,7 @@ object Deps {
     val koverJvmAgent_runtime = mvn"org.jetbrains.kotlinx:kover-jvm-agent:$koverVersion_runtime"
     val ktfmt_runtime = mvn"com.facebook:ktfmt:0.64"
     val ktlint_runtime = mvn"com.pinterest.ktlint:ktlint-core:0.49.1"
-    val owaspDependencyCheckCli_runtime = mvn"org.owasp:dependency-check-cli:13.0.0"
+    val owaspDependencyCheckCli_runtime = mvn"org.owasp:dependency-check-cli:13.1.0"
     val palantirFormat_runtime = mvn"com.palantir.javaformat:palantir-java-format:2.103.0"
     val pmdDist_runtime = mvn"net.sourceforge.pmd:pmd-dist:7.29.0"
     val proguard_runtime = mvn"com.guardsquare:proguard-base:7.10.0"
@@ -356,7 +358,7 @@ object Deps {
     mvn"org.apache.ant:ant:1.10.18",
     Deps.commonsIo,
     Deps.gson,
-    mvn"com.google.protobuf:protobuf-java:4.36.2",
+    mvn"com.google.protobuf:protobuf-java:4.37.1",
     mvn"com.google.guava:guava:33.8.0-jre",
     mvn"org.yaml:snakeyaml:2.7",
     mvn"org.apache.commons:commons-compress:1.28.0"
@@ -368,7 +370,7 @@ object Deps {
     val scalaCheck = mvn"org.scalacheck::scalacheck:1.20.0"
     val scalaTest = mvn"org.scalatest::scalatest:3.2.20"
     val utest = mvn"com.lihaoyi::utest:0.10.0-RC1"
-    val zioTest = mvn"dev.zio::zio-test:2.1.26"
+    val zioTest = mvn"dev.zio::zio-test:2.1.28"
     val kyoTest = mvn"io.getkyo::kyo-test-runner:1.0.0-RC6"
   }
 
@@ -382,17 +384,17 @@ object Deps {
     val bundleTool = mvn"com.android.tools.build:bundletool:1.18.3"
     val ndkVersion = "27.0.12077973"
     val cmakeVersion = "3.22.1"
-    val layoutLibVersion = "15.2.3"
+    val layoutLibVersion = "16.1.0"
     val layoutLibRenderer = mvn"com.android.tools.layoutlib:layoutlib:$layoutLibVersion"
     val layoutLibRuntime = mvn"com.android.tools.layoutlib:layoutlib-runtime:$layoutLibVersion"
     val composePreviewRenderer =
-      mvn"com.android.tools.compose:compose-preview-renderer-model:0.0.1-alpha11"
+      mvn"com.android.tools.compose:compose-preview-renderer:0.0.1-alpha17"
     val uiTooling = mvn"androidx.compose.ui:ui:1.7.6"
     val screenshotValidationJunitEngine =
-      mvn"com.android.tools.screenshot:screenshot-validation-junit-engine:0.0.1-alpha09"
-    // https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip
+      mvn"com.android.tools.screenshot:screenshot-validation-junit-engine:0.0.1-alpha17"
+    // https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
     // https://developer.android.com/studio?hl=de#command-tools
-    val cmdlineToolsVersion = "22.0"
+    val cmdlineToolsVersion = "23.0"
     // TODO: uiTooling is needed for screenshot tests
     // so we handle it diferrently.
     // Removed it from updaetable for now

@@ -88,6 +88,14 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
     dest = dest,
     config = config
   )) { (linker, irFileCacheCache) =>
+    if (
+      forceOutJs && (
+        ScalaJSConfig.isWasmModule(config.moduleKind) ||
+          ScalaJSConfig.isWasmComponent(config.moduleKind) ||
+          (minorIsGreaterThanOrEqual(22) && config.esFeatures.useWebAssembly)
+      )
+    )
+      throw Exception("forceOutJs legacy output mode is not supported when targeting WebAssembly")
     // On Scala.js 1.2- we want to use the legacy mode either way since
     // the new mode is not supported and in tests we always use legacy = false
     val useLegacy = forceOutJs || !minorIsGreaterThanOrEqual(3)
@@ -139,12 +147,14 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
           }
           linker.link(irFiles, moduleInitializers0, linkerOutput, logger).map { _ =>
             new org.scalajs.linker.interface.unstable.ReportImpl(
-              publicModules = Seq(new org.scalajs.linker.interface.unstable.ReportImpl.ModuleImpl(
-                moduleID = "main",
-                jsFileName = jsFileName,
-                sourceMapName = sourceMapNameOpt,
-                moduleKind = config.moduleKind
-              ))
+              publicModules = Seq(
+                (new org.scalajs.linker.interface.unstable.ReportImpl.ModuleImpl(
+                  "main",
+                  jsFileName,
+                  sourceMapNameOpt,
+                  config.moduleKind
+                ): @scala.annotation.nowarn("cat=deprecation"))
+              )
               // dest = dest
             )
           }
@@ -196,7 +206,12 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
             }
           case _ => ???
         }
-    Run.runInterruptible(env, inputs, runConfig)
+    try Run.runInterruptible(env, inputs, runConfig)
+    catch {
+      case e: org.scalajs.jsenv.UnsupportedInputException
+          if inputs.exists(_.getClass.getName == "org.scalajs.jsenv.Input$WasmModule") =>
+        throw Exception(ScalaJSConfig.unsupportedWasmJsEnvError(env.name), e)
+    }
   }
 
   override def rawGetFramework(
@@ -208,22 +223,40 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
     val logger = createLogger()
     val tconfig = TestAdapter.Config().withLogger(logger)
 
-    val adapter = TestAdapter(env, inputs, tconfig)
+    val adapter =
+      try TestAdapter(env, inputs, tconfig)
+      catch {
+        case e: org.scalajs.jsenv.UnsupportedInputException
+            if inputs.exists(_.getClass.getName == "org.scalajs.jsenv.Input$WasmModule") =>
+          throw Exception(ScalaJSConfig.unsupportedWasmJsEnvError(env.name), e)
+      }
 
-    (
-      () => adapter.close(),
-      adapter
-        .loadFrameworks(List(List(frameworkName)))
-        .flatten
-        .headOption
-        .getOrElse(throw RuntimeException(
-          """|Test framework class was not found. Please check that:
-             |- the correct Scala.js dependency of the framework is used (like mvn"group::artifact::version", instead of mvn"group::artifact:version" for JVM Scala. Note the extra : before the version.)
-             |- there are no typos in the framework class name.
-             |- the framework library is on the classpath
-             |""".stripMargin
-        ))
-    )
+    val framework =
+      try {
+        adapter
+          .loadFrameworks(List(List(frameworkName)))
+          .flatten
+          .headOption
+          .getOrElse(throw RuntimeException(
+            """|Test framework class was not found. Please check that:
+               |- the correct Scala.js dependency of the framework is used (like mvn"group::artifact::version", instead of mvn"group::artifact:version" for JVM Scala. Note the extra : before the version.)
+               |- there are no typos in the framework class name.
+               |- the framework library is on the classpath
+               |""".stripMargin
+          ))
+      } catch {
+        case e: org.scalajs.jsenv.UnsupportedInputException
+            if inputs.exists(_.getClass.getName == "org.scalajs.jsenv.Input$WasmModule") =>
+          try adapter.close()
+          catch { case _: Throwable => () }
+          throw Exception(ScalaJSConfig.unsupportedWasmJsEnvError(env.name), e)
+        case e: Throwable =>
+          try adapter.close()
+          catch { case _: Throwable => () }
+          throw e
+      }
+
+    (() => adapter.close(), framework)
   }
 
   def jsEnv(config: workerApi.JsEnvConfig): JSEnv = config match {
@@ -248,16 +281,19 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
     case sjs.ModuleKind.NoModule => workerApi.ModuleKind.NoModule
     case sjs.ModuleKind.ESModule => workerApi.ModuleKind.ESModule
     case sjs.ModuleKind.CommonJSModule => workerApi.ModuleKind.CommonJSModule
+    case mk if ScalaJSConfig.isWasmModule(mk) => workerApi.ModuleKind.WasmModule
   }
 
   private def fromSjs(report: sjs.Report, dest: os.Path): workerApi.Report = {
     workerApi.Report(
       publicModules =
         report.publicModules.map(module =>
+          // Keep calling `jsFileName` (present in Scala.js 1.0..1.23+) rather than 1.23+
+          // `moduleFileName` so worker code remains binary-compatible with older linkers.
           workerApi.Report.Module(
             moduleID = module.moduleID,
-            jsFileName = module.jsFileName,
-            sourceMapName = module.sourceMapName,
+            jsFileName = (module.jsFileName: @scala.annotation.nowarn("cat=deprecation")),
+            sourceMapName = (module.sourceMapName: @scala.annotation.nowarn("cat=deprecation")),
             moduleKind = fromSjs(module.moduleKind)
           )
         ),
@@ -281,7 +317,8 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
       minify: Boolean,
       importMap: Seq[workerApi.ESModuleImportMapping],
       experimentalUseWebAssembly: Boolean,
-      useWebAssemblyJSPI: Boolean
+      useWebAssemblyJSPI: Boolean,
+      experimentalUseCustomDescriptors: Boolean
   ): Either[String, workerApi.Report] = {
     val config = ScalaJSConfig.config(
       sjsVersion = ScalaJSVersions.current,
@@ -292,7 +329,8 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
       scalaJSSourceMap = sourceMap,
       patterns = outputPatterns,
       useWebAssembly = experimentalUseWebAssembly,
-      useWebAssemblyJSPI = useWebAssemblyJSPI
+      useWebAssemblyJSPI = useWebAssemblyJSPI,
+      experimentalUseCustomDescriptors = experimentalUseCustomDescriptors
     )
 
     rawLink(
@@ -313,6 +351,7 @@ class ScalaJSWorkerImpl(jobs: Int) extends ScalaJSWorkerApi with ScalaJSConfigWo
     case workerApi.ModuleKind.ESModule => api0.ModuleKind.ESModule
     case workerApi.ModuleKind.CommonJSModule => api0.ModuleKind.CommonJSModule
     case workerApi.ModuleKind.WasmComponent => api0.ModuleKind.WasmComponent
+    case workerApi.ModuleKind.WasmModule => api0.ModuleKind.WasmModule
   }
 
   private def fromWorkerApi(report: workerApi.Report): api0.Report = {

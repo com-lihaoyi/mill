@@ -1,15 +1,17 @@
 package mill.scalajslib.config
 
+import java.nio.file.Path
 import mill.scalajslib.worker.api.*
+import org.scalajs.jsenv.Input
 import org.scalajs.linker.{interface => sjs}
 
 private[mill] object ScalaJSConfig {
 
-  private[config] def minorIsGreaterThanOrEqual(sjsVersion: String, number: Int) =
-    sjsVersion match {
-      case s"1.$n.$_" if n.toIntOption.exists(_ < number) => false
-      case _ => true
-    }
+  private[config] def minorIsGreaterThanOrEqual(sjsVersion: String, number: Int): Boolean =
+    if (sjsVersion.startsWith("0.")) false
+    else if (sjsVersion.startsWith("1."))
+      sjsVersion.stripPrefix("1.").takeWhile(_.isDigit).toIntOption.forall(_ >= number)
+    else true
 
   private final val WasmComponentClassName =
     "org.scalajs.linker.interface.ModuleKind$WasmComponent$"
@@ -41,6 +43,47 @@ private[mill] object ScalaJSConfig {
   private[mill] def isWasmComponent(moduleKind: sjs.ModuleKind): Boolean =
     moduleKind.getClass.getName == WasmComponentClassName
 
+  private final val WasmModuleClassName =
+    "org.scalajs.linker.interface.ModuleKind$WasmModule$"
+
+  // Referencing the new singleton directly can make the JVM resolve its class
+  // before the version guard, even on an older linker classpath.
+  private def wasmModuleKind(sjsVersion: String): sjs.ModuleKind = {
+    if (!minorIsGreaterThanOrEqual(sjsVersion, 23))
+      throw Exception("ModuleKind.WasmModule requires Scala.js >= 1.23.0")
+    Class.forName(WasmModuleClassName, true, classOf[sjs.ModuleKind].getClassLoader)
+      .getField("MODULE$")
+      .get(null)
+      .asInstanceOf[sjs.ModuleKind]
+  }
+
+  private[mill] def isWasmModule(moduleKind: sjs.ModuleKind): Boolean =
+    moduleKind.getClass.getName == WasmModuleClassName
+
+  private final val WasmInputClassName =
+    "org.scalajs.jsenv.Input$WasmModule"
+
+  // Reflectively instantiate Input.WasmModule so custom ScalaJSConfigModule meta-builds
+  // pinned to scalajs-js-envs < 1.7.0 fail with an actionable message rather than LinkageError.
+  private[mill] def wasmModuleInput(path: Path): Input =
+    try {
+      Class
+        .forName(WasmInputClassName, true, classOf[Input].getClassLoader)
+        .getConstructor(classOf[Path])
+        .newInstance(path)
+        .asInstanceOf[Input]
+    } catch {
+      case _: ClassNotFoundException | _: NoSuchMethodException =>
+        throw Exception(
+          "Running or testing a ModuleKind.WasmModule module requires scalajs-js-envs >= 1.7.0."
+        )
+    }
+
+  private[mill] def unsupportedWasmJsEnvError(envName: String): String =
+    s"Running or testing a ModuleKind.WasmModule module is not supported by the $envName " +
+      "JavaScript environment. Configure JsEnvConfig.NodeJs with a Wasm 3.0-capable Node.js " +
+      "runtime (Node.js 25+) or load the linked .wasm file in your own WebAssembly host."
+
   /** Mill's default Scala.js linker configuration for the passed parameters */
   def config(
       sjsVersion: String,
@@ -51,7 +94,8 @@ private[mill] object ScalaJSConfig {
       scalaJSSourceMap: Boolean,
       patterns: OutputPatterns,
       useWebAssembly: Boolean,
-      useWebAssemblyJSPI: Boolean
+      useWebAssemblyJSPI: Boolean,
+      experimentalUseCustomDescriptors: Boolean
   ): sjs.StandardConfig = {
 
     val moduleSplitStyle0 = moduleSplitStyle match {
@@ -109,6 +153,7 @@ private[mill] object ScalaJSConfig {
       case ModuleKind.NoModule => sjs.ModuleKind.NoModule
       case ModuleKind.CommonJSModule => sjs.ModuleKind.CommonJSModule
       case ModuleKind.ESModule => sjs.ModuleKind.ESModule
+      case ModuleKind.WasmModule => wasmModuleKind(sjsVersion)
       case ModuleKind.WasmComponent =>
         if (!useWebAssembly)
           throw Exception(
@@ -135,27 +180,43 @@ private[mill] object ScalaJSConfig {
           .withSourceMapURI(patterns.sourceMapURI)
       )
 
-    if (useWebAssemblyJSPI && !useWebAssembly)
+    val targetsWebAssembly = useWebAssembly || moduleKind == ModuleKind.WasmModule
+
+    if (useWebAssemblyJSPI && !targetsWebAssembly)
       throw Exception(
-        "scalaJSUseWebAssemblyJSPI requires the WebAssembly backend to be enabled (set scalaJSUseWebAssembly = true)"
+        "scalaJSUseWebAssemblyJSPI requires the WebAssembly backend to be enabled " +
+          "(set scalaJSUseWebAssembly = true or moduleKind = ModuleKind.WasmModule)"
       )
 
-    if (useWebAssembly)
+    // ModuleKind.WasmModule enables the Wasm backend via moduleKind alone; ESFeatures.useWebAssembly
+    // is strictly for ESModule output (and violates upstream ESFeatures invariants otherwise).
+    if (useWebAssembly && moduleKind != ModuleKind.WasmModule)
       if (minorIsGreaterThanOrEqual(sjsVersion, 22)) {
         // Scala.js 1.22.0 stabilized WebAssembly support:
         // withExperimentalUseWebAssembly was replaced by ESFeatures.withUseWebAssembly
         val wasmEsFeatures = esFeatures0.withUseWebAssembly(true)
         config = config.withESFeatures(wasmEsFeatures)
-        if (useWebAssemblyJSPI)
-          config = config.withWasmFeatures(_.withUseJSPI(true))
       } else if (minorIsGreaterThanOrEqual(sjsVersion, 17)) {
         config = config.withExperimentalUseWebAssembly(true)
-        if (useWebAssemblyJSPI)
-          throw Exception(
-            "JSPI (JavaScript Promise Integration) requires Scala.js >= 1.22.0"
-          )
       } else
         throw Exception("Emitting wasm is not supported with Scala.js < 1.17")
+
+    if (useWebAssemblyJSPI) {
+      if (!minorIsGreaterThanOrEqual(sjsVersion, 22))
+        throw Exception("JSPI (JavaScript Promise Integration) requires Scala.js >= 1.22.0")
+      config = config.withWasmFeatures(_.withUseJSPI(true))
+    }
+
+    if (experimentalUseCustomDescriptors) {
+      if (!minorIsGreaterThanOrEqual(sjsVersion, 23))
+        throw Exception("scalaJSExperimentalUseCustomDescriptors requires Scala.js >= 1.23.0")
+      if (!targetsWebAssembly)
+        throw Exception(
+          "scalaJSExperimentalUseCustomDescriptors requires the WebAssembly backend " +
+            "(set scalaJSUseWebAssembly = true or moduleKind = ModuleKind.WasmModule)"
+        )
+      config = config.withWasmFeatures(_.withExperimentalUseCustomDescriptors(true))
+    }
 
     config
   }

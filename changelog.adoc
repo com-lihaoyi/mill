@@ -15,7 +15,127 @@ _The changelog below is for tagged, stable releases. For unstable releases,
 see the list at https://repo1.maven.org/maven2/com/lihaoyi/mill-dist_
 
 
-[#1.4.0-M2]
+[#1-4-1]
+=== 1.4.1
+:version: 1.4.1
+:milestone-name: 1.4.1
+:milestone: 161
+:prev-version: 1.4.0
+_2026-12-02_
+
+__Changes since Mill {prev-version}:__
+
+* Fix running Mill from the $HOME path ({link-pr}/8013[8013])
+* Add `COURSIER` cache directory as a dedicated mapped root paths ({link-pr}/8015[8015])
+* Update docs, MiMa baseline, website generator, rebootstrap on Mill 1.4.0 ({link-pr}/7999[7999])
+* Add Vaadin examples for Kotlin, Scala and Groovy ({link-pr}/7935[7935])
+* Send a Mill User-Agent when the bootstrap scripts download Mill ({link-pr}/8000[8000])
+* Support Custom Formatters With Spotless ({link-pr}/8007[8007])
+* Android: fix `platformsVersion` for API levels above 36 ({link-pr}/7991[7991])
+* Update zinc to 2.1.1 ({link-pr}/8012[8012])
+
+
+[#1-4-0]
+=== 1.4.0
+:version: 1.4.0
+:milestone-name: 1.4.0
+:milestone: 160
+:prev-version: 1.4.0-M3
+_2026-11-25_
+
+__Changes since Mill {prev-version}:__
+
+*We added a {link-github}/blob/main/LLM_POLICY.md[LLM Policy] to the project ({link-pr}/7982[7982])*
+
+**Features and Improvements**
+
+* Queue for the meta-build write lock after repeated failed try-writes ({link-pr}/7957[7957]) - this should fix some live-locks in multi-client scenarios or concurrent BSP requests.
+* Regenerate wrapped build sources when the build moves to another folder ({link-pr}/7965[7965])
+* Keep `--debug` from re-running every compile ({link-pr}/7959[7959])
+* BSP: Fix wrapped sources and their semanticdb handling ({link-pr}/7897[7897])
+* Send Mill's coursier User-Agent from the launcher and module resolution ({link-pr}/7979[7979])
+* Add `ScalaNightlyModule` trait to simplify using Scala 3 nightlies ({link-pr}/7981[7981])
+* Make Zinc's incremental state relative relocatable ({link-pr}/7977[7977])
+* Add more precompiled Scala compiler bridge versions ({link-pr}/7267[7267])
+* Port android screenshot tests to preview screenshot test engine `0.0.1-alpha17` ({link-pr}/7945[7945])
+
+**Internal changes and dependency updates**
+
+* Update GraalVM to 25 ({link-pr}/7947[7947])
+* Fix detection of a usable sbt executable/script ({link-pr}/7962[7962])
+* GenIdeaUtils: Tweak test literal handling to contain less versions ({link-pr}/7960[7960])
+* Update coursier to 2.1.27 ({link-pr}/7955[7955])
+* Update docs and rebootstrap Mill ({link-pr}/7963[7963])
+* Update coursier interface to 1.0.31 ({link-pr}/7952[7952])
+* Doc: Show the names of flags with an explicit `name` in `--help-advanced` ({link-pr}/7964[7964])
+* CI: Fix the draft workflow's `permissions` value ({link-pr}/7966[7966])
+* Tolerate the racy command-lock wait in the test ({link-pr}/7958[7958])
+* Enforce LF line endings with gitattributes ({link-pr}/7944[7944])
+* docs: fix doc and comment typos ({link-pr}/7970[7970])
+* Update sourcecode to 0.4.6 ({link-pr}/7983[7983])
+* Update gradle to 9.5.2 ({link-pr}/7968[7968])
+* CI: Use SonatypeCentralPublishModule for compiler bridge publishing ({link-pr}/7989[7989])
+* CI: Fix script syntax
+* Update logback-classic to 1.6.8 ({link-pr}/7948[7948])
+* Cut CI's downloads from Maven Central ({link-pr}/7988[7988])
+
+
+[#1-4-0-M3]
+=== 1.4.0-M3
+:version: 1.4.0-M3
+:milestone-name: 1.4.0-M3
+:milestone: 159
+:prev-version: 1.4.0-M2
+_2026-11-20_
+
+__Changes since Mill {prev-version}:__
+
+**Features and Improvements**
+
+* Document the jvmVersion better ({link-pr}/7877[7877])
+* Quarkus: Conditional ext dependencies and fixes ({link-pr}/7832[7832])
+* Include `scalaCompilerClasspath` in `prepareOffline` ({link-pr}/7892[7892])
+* Kotlin: Render paths in compiler messages relative to the workspace ({link-pr}/7890[7890])
+* Include `javaHome` in `prepareOffline` ({link-pr}/7894[7894])
+* KMP: Initial support for Android targets ({link-pr}/7863[7863])
+* Don't limit shown test failures to 5 in non-CI environments ({link-pr}/7899[7899])
+* Print "Re-run {link-pr}/[]" and an empty line to ease perception of `--watch` output ({link-pr}/7907[7907])
+* Accept module names in `showMvnDepsTree --whatDependsOn` ({link-pr}/7896[7896])
+* Fix ANSI state bleed in PromptLogger ({link-pr}/7909[7909])
+* List more inherited module parents ({link-pr}/7919[7919])
+* `BuildInfo`: Add support for extra accessor annotations ({link-pr}/7922[7922])
+* mill-contrib-vaadin: support Flow 25.3.4+, PublishModule production modules and nested projects ({link-pr}/7921[7921])
+* mill-contrib-vaadin: always build the production bundle, optional npm ci ({link-pr}/7928[7928])
+* Spotless: Support Formatting Markdown with Flexmark ({link-pr}/7936[7936])
+
+**Internal changes and dependency updates**
+
+* Add a regression test for relaying a line with an unparseable escape ({link-pr}/7847[7847]) ({link-pr}/7879[7879])
+* Kotlin: Fix API deprecations ({link-pr}/7881[7881])
+* Update io.get-coursier::versions to 0.7.0 ({link-pr}/7893[7893])
+* Add 1.4.0-M2 to documentation page ({link-pr}/7891[7891])
+* Update gradle to 9.5.1 ({link-pr}/7883[7883])
+* CI: Update coursier/cache-action from 8 to 9 ({link-pr}/7878[7878])
+* Update classgraph to 4.8.200 ({link-pr}/7898[7898])
+* Update databinding-compiler to 9.5.1 ({link-pr}/7882[7882])
+* Extract `Segments.segmentSeparator` ({link-pr}/7906[7906])
+* Cache and speed up some internal tasks used for dependency resolution with Coursier ({link-pr}/7914[7914])
+* Add a FIXME
+* Android: Bump cmdline tools to 22 ({link-pr}/7866[7866])
+* Throttle mostly redundant compiler progress notifications over RPC ({link-pr}/7924[7924])
+* Update scala-cli-bsp to 1.19.0 ({link-pr}/7927[7927])
+* `showMvnDepsTree`: Don't print unnecessary newlines for empty trees ({link-pr}/7932[7932])
+* Don't retry on a new daemon after stdin was forwarded to the old one ({link-pr}/7917[7917])
+* Android: Bump cmdline tools to 23.0 ({link-pr}/7920[7920])
+* Update zinc to 2.1.0 ({link-pr}/7771[7771])
+* Update logback-classic to 1.6.7 ({link-pr}/7937[7937])
+* Update bouncycastle to 1.87 ({link-pr}/7910[7910])
+* Update Scala 2.12 to 2.12.21 ({link-pr}/7943[7943])
+* security: ci: build the draft status payload with jq instead of string surgery ({link-pr}/7956[7956])
+* CI: Replace too mighty `write-all` permissions with `write` ({link-pr}/7961[7961])
+
+
+[#1-4-0-M2]
 === 1.4.0-M2
 :version: 1.4.0-M2
 :milestone-name: 1.4.0-M2
@@ -68,7 +188,7 @@ __Changes since Mill {prev-version}:__
 * Test final Groovy 6 release instead of alpha ({link-pr}/7876[7876])
 
 
-[#1.4.0-M1]
+[#1-4-0-M1]
 === 1.4.0-M1
 :version: 1.4.0-M1
 :milestone-name: 1.4.0-M1
@@ -107,7 +227,7 @@ __Changes since Mill {prev-version}:__
 * Review some `@deprecated` annotations ({link-pr}/7845[7845])
 
 
-[#1.3.1]
+[#1-3-1]
 === 1.3.1
 :version: 1.3.1
 :milestone-name: 1.3.1
@@ -151,7 +271,7 @@ __Changes since Mill {prev-version}:__
 * Update scalacheck to 1.20.0 ({link-pr}/7740[7740])
 
 
-[#1.3.0]
+[#1-3-0]
 === 1.3.0
 :version: 1.3.0
 :milestone-name: 1.3.0
@@ -232,7 +352,7 @@ __Changes since Mill {prev-version}:__
 * Update coursier JVM index to 0.0.4-201-39a6a6 ({link-pr}/7755[7755])
 
 
-[#1.3.0-M1]
+[#1-3-0-M1]
 === 1.3.0-M1
 :version: 1.3.0-M1
 :milestone-name: 1.3.0-M1

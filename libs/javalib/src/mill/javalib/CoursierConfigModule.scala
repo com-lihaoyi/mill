@@ -176,7 +176,8 @@ trait CoursierConfigModule extends Module {
       defaultArchiveCacheLocation(),
       defaultCredentials(),
       defaultTtl(),
-      defaultCachePolicies()
+      defaultCachePolicies(),
+      Some(mill.util.UserAgent.millWithCoursier)
     )
   }
 }
