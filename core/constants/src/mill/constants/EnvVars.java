@@ -91,9 +91,9 @@ public class EnvVars {
    */
   public static final String MILL_USER_AGENT = "MILL_USER_AGENT";
 
-	/**
-	 * Specify if Mill should use the experimental Slash Style for its query syntax
-	 * https://github.com/com-lihaoyi/mill/pull/7904
-	 */
-	public static final String MILL_USE_SLASH_SYNTAX = "MILL_USE_SLASH_SYNTAX";
+  /**
+   * Specify if Mill should use the experimental Slash Style for its query syntax
+   * https://github.com/com-lihaoyi/mill/pull/7904
+   */
+  public static final String MILL_USE_SLASH_SYNTAX = "MILL_USE_SLASH_SYNTAX";
 }

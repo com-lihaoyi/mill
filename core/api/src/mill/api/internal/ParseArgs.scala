@@ -145,9 +145,7 @@ private[mill] object ParseArgs {
     val useSlashSyntax = Segments.useSlashSyntax.getOrElse {
       val useSlashSyntax = shouldUseSlashSyntax(selectorString)
       // Persist decision in system property
-      sys.props.put(classOf[Segments].getName + ".useSlashSyntax",
-        if(useSlashSyntax) "1" else "0"
-      )
+      sys.props.put(classOf[Segments].getName + ".useSlashSyntax", if (useSlashSyntax) "1" else "0")
       useSlashSyntax
     }
 
