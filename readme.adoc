@@ -121,4 +121,4 @@ All other changes were ported to the `1.3.x` and the `main` branch.
 * _main_ - current development branch. Contributions and PRs should target this branch.
 * _active_ - this branch get contributions and back-ports of selected features
 * _on-demand_ - this branch is no longer actively developed, but if you need some changes or backports, reach out to us
-* _legacy_ - this branch is no longer actively developed and don't receice changes or new releases
+* _legacy_ - this branch is no longer actively developed and don't receive changes or new releases
