@@ -157,8 +157,10 @@ object CompileRunTests extends TestSuite {
 
         val paths = ExecutionPaths.resolve(eval.outPath, task)
         val stdout = os.proc(paths.dest / "out").call().out.lines()
+        // Since Scala Native 0.5.13 (scala-native#5032), `Main2.getClass.getSimpleName` returns
+        // `"Main2$"` for module objects, matching the JVM.
         assert(
-          stdout.contains("Hello from Main2"),
+          stdout.contains("Hello from Main2$"),
           result.evalCount > 0
         )
       }

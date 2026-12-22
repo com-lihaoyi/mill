@@ -181,7 +181,20 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
     nativeGCInput().getOrElse(withScalaNativeBridge.apply().apply(_.defaultGarbageCollector()))
   }
 
-  /** Tunable garbage collector options for Scala Native 0.5.13 and newer. */
+  /**
+   * Build-time settings for the garbage collector selected with [[nativeGC]], corresponding to
+   * Scala Native's `NativeConfig.withGarbageCollectorConfig` (added in Scala Native 0.5.13, with
+   * `metricsEnabled` added in 0.5.14).
+   *
+   * Unset options retain Scala Native's defaults and build/runtime environment overrides (such as
+   * `GC_MAXIMUM_HEAP_SIZE`). Invalid values or options unsupported by the selected collector fail
+   * [[nativeLink]].
+   *
+   * @see [[GarbageCollectorConfig]]
+   * @see https://scala-native.org/en/latest/user/runtime.html
+   * @see https://github.com/scala-native/scala-native/releases/tag/v0.5.13
+   * @see https://github.com/scala-native/scala-native/releases/tag/v0.5.14
+   */
   def nativeGarbageCollectorConfig: T[GarbageCollectorConfig] = Task {
     GarbageCollectorConfig.empty
   }
@@ -251,8 +264,16 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
   }
 
   /**
-   * Shall codegen emit textual LLVM IR (`.ll`) instead of binary LLVM bitcode (`.bc`)?
-   * Requires Scala Native 0.5.14 or newer; older versions always emit `.ll`.
+   * Shall code generation emit textual LLVM IR (`.ll`) instead of binary LLVM bitcode (`.bc`)?
+   *
+   * Corresponds to `scala.scalanative.build.NativeConfig.withEmitTextualIR` (added in Scala Native
+   * 0.5.14 via `scala-native/scala-native#5722`, where codegen switched to emitting `.bc` bitcode
+   * by default). Set this task to `true` (or set `SCALANATIVE_EMIT_TEXTUAL_IR=true`) on Scala
+   * Native 0.5.14 or newer when external tools or human inspection require `.ll` output; older
+   * Scala Native versions always emit `.ll`.
+   *
+   * @see https://github.com/scala-native/scala-native/blob/v0.5.14/tools/src/main/scala/scala/scalanative/build/NativeConfig.scala
+   * @see https://github.com/scala-native/scala-native/releases/tag/v0.5.14
    */
   def nativeEmitTextualIR: T[Boolean] = Task {
     nativeEmitTextualIRInput().getOrElse(false)
@@ -342,8 +363,9 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
       toWorkerApi(nativeBuildTarget()),
       toWorkerApi(nativeSourceLevelDebuggingConfig()),
       nativeBaseName(),
-      validatedGarbageCollectorConfig(),
-      validatedEmitTextualIR()
+      workerApi.NativeConfigOptions.empty
+        .withGarbageCollectorConfig(toWorkerApi(validatedGarbageCollectorConfig()))
+        .withEmitTextualIR(validatedEmitTextualIR())
     )) match {
       case Right(config) => Result.Success(NativeConfig(config))
       case Left(error) => Result.Failure(error)
@@ -380,6 +402,28 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
       case api.SourceLevelDebuggingConfig.Disabled =>
         workerApi.SourceLevelDebuggingConfig(false, false, false, Nil)
     }
+
+  private[scalanativelib] def toWorkerApi(
+      gcConfig: api.GarbageCollectorConfig
+  ): workerApi.GarbageCollectorConfig =
+    if (gcConfig == api.GarbageCollectorConfig.empty) workerApi.GarbageCollectorConfig.empty
+    else
+      workerApi.GarbageCollectorConfig.empty
+        .withInitialHeapSizeBytes(gcConfig.initialHeapSizeBytes)
+        .withMaxHeapSizeBytes(gcConfig.maxHeapSizeBytes)
+        .withThreadHeapBlockSizeBytes(gcConfig.threadHeapBlockSizeBytes)
+        .withThreads(gcConfig.threads)
+        .withTimeRatio(gcConfig.timeRatio)
+        .withFreeRatio(gcConfig.freeRatio)
+        .withMaxFreeRatio(gcConfig.maxFreeRatio)
+        .withSyncTimeoutMillis(gcConfig.syncTimeoutMillis)
+        .withSyncWarningIntervalMillis(gcConfig.syncWarningIntervalMillis)
+        .withLogLevel(gcConfig.logLevel)
+        .withLogFile(gcConfig.logFile)
+        .withStatsFile(gcConfig.statsFile)
+        .withStatsEnabled(gcConfig.statsEnabled)
+        .withMetricsEnabled(gcConfig.metricsEnabled)
+        .withTrapBasedYieldPoints(gcConfig.trapBasedYieldPoints)
 
   // Generates native binary
   def nativeLink: T[PathRef] = Task {

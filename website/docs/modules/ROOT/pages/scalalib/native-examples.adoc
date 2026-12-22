@@ -30,9 +30,8 @@ include::partial$example/scalalib/native/4-common-config.adoc[]
 
 == Garbage Collector Tuning
 
-Use Scala Native 0.5.13 or newer to set build-time garbage collector defaults.
-In `build.mill`, select the collector with `nativeGC` and configure it separately
-with `nativeGarbageCollectorConfig`:
+On Scala Native 0.5.13 or newer, you can compile default garbage collector settings
+into the binary by overriding `nativeGarbageCollectorConfig` alongside `nativeGC`:
 
 [source,scala]
 ----
@@ -54,23 +53,16 @@ object app extends ScalaNativeModule {
 }
 ----
 
-With your application sources in `app/src`, run `./mill app.nativeLink`.
-Run `./mill show app.nativeGarbageCollectorConfig` to inspect the configured
-overrides; this does not resolve runtime values. Here the heap defaults are
-16 MiB and 128 MiB: setters ending in `Bytes` take bytes, and setters ending
-in `Millis` take milliseconds.
+Unset options keep Scala Native's defaults, and runtime environment variables such
+as `GC_MAXIMUM_HEAP_SIZE` still override compiled values at startup. Supported
+options depend on the selected collector; invalid or unsupported values fail
+`nativeLink`. Relative paths passed to `withLogFile` and `withStatsFile` are
+resolved from the running program's working directory (`withStatsFile` requires
+`withStatsEnabled(true)`). See
+https://scala-native.org/en/latest/user/runtime.html[Scala Native's runtime and garbage collector documentation]
+for the full option list.
 
-Omitted options keep Scala Native's usual defaults and environment behavior.
-For settings that support runtime overrides, environment variables such as
-`GC_MAXIMUM_HEAP_SIZE` can override the compiled defaults without rebuilding.
-Options vary by collector; invalid or unsupported values produce a
-`nativeLink` error. See
-https://scala-native.org/en/latest/user/runtime.html[Scala Native's garbage collector documentation].
-
-Relative paths set by `withLogFile` and `withStatsFile` are resolved from
-the running program's working directory, not the Mill module directory.
-Collection statistics require `withStatsEnabled(true)`. On Scala Native 0.5.14
-and newer, `withMetricsEnabled(false)` disables build-time GC metrics
-collection (which has no runtime environment override), and overriding
+On Scala Native 0.5.14 and newer, `withMetricsEnabled(false)` disables build-time
+`java.lang.management` memory metrics counters, and overriding
 `def nativeEmitTextualIR = true` (or setting `SCALANATIVE_EMIT_TEXTUAL_IR=true`)
-emits textual `.ll` LLVM IR instead of default `.bc` bitcode.
+emits textual `.ll` LLVM IR instead of `.bc` bitcode.

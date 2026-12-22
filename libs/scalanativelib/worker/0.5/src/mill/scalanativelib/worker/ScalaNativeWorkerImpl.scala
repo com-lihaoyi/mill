@@ -2,7 +2,6 @@ package mill.scalanativelib.worker
 
 import java.io.File
 
-import mill.scalanativelib.api.GarbageCollectorConfig
 import mill.scalanativelib.worker.api.*
 import scala.scalanative.util.Scope
 import scala.scalanative.build.{
@@ -145,13 +144,12 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
       buildTarget: BuildTarget,
       sourceLevelDebuggingConfig: SourceLevelDebuggingConfig,
       baseName: String,
-      gcOptions: GarbageCollectorConfig,
-      emitTextualIR: Boolean = false
+      extraOptions: NativeConfigOptions
   ): Either[String, Config] =
     config(
       mainClass,
       classpath,
-      nativeWorkdir,
+      nativeWorkdir: File,
       nativeClang,
       nativeClangPP,
       nativeTarget,
@@ -173,8 +171,9 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
       baseName
     ).flatMap { baseConfig =>
       val withTextualIR =
-        if (emitTextualIR) NativeConfig0514.withEmitTextualIR(baseConfig, true)
+        if (extraOptions.emitTextualIR) NativeConfig0514.withEmitTextualIR(baseConfig, true)
         else baseConfig
+      val gcOptions = extraOptions.garbageCollectorConfig
       if (gcOptions == GarbageCollectorConfig.empty) Right(withTextualIR)
       else {
         try Right(GarbageCollectorConfig0513(withTextualIR, gcOptions))

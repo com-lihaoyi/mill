@@ -1,5 +1,6 @@
 package mill.scalanativelib
 
+import java.lang.reflect.Modifier
 import mill.given
 import mill.api.{Discover, ExecResult, ExecutionPaths}
 import mill.scalanativelib.api.GarbageCollectorConfig
@@ -72,7 +73,8 @@ object GarbageCollectorConfigTests extends TestSuite {
   val millSourcePath = os.Path(sys.env("MILL_TEST_RESOURCE_DIR")) / "features"
 
   val tests: Tests = Tests {
-    test("options are immutable and round-trip") {
+    test("options are immutable, binary-compatibly encapsulated, and round-trip") {
+      val cls = classOf[GarbageCollectorConfig]
       val empty = GarbageCollectorConfig.empty
       val options = empty
         .withMaxHeapSizeBytes(128L * 1024 * 1024)
@@ -82,6 +84,15 @@ object GarbageCollectorConfigTests extends TestSuite {
       val defaults = upickle.default.read[GarbageCollectorConfig]("{}")
       val withFutureKey = upickle.default.read[GarbageCollectorConfig]("""{"futureOption": true}""")
       assert(
+        Modifier.isFinal(cls.getModifiers),
+        !classOf[Product].isAssignableFrom(cls),
+        cls.getConstructors.forall(_.getParameterCount == 1),
+        !cls.getMethods.exists(m =>
+          m.getName == "copy" || m.getName == "unapply" || m.getName.contains("data")
+        ),
+        empty.toString == "GarbageCollectorConfig()",
+        options.toString ==
+          "GarbageCollectorConfig(maxHeapSizeBytes = 134217728, statsEnabled = false, metricsEnabled = false)",
         empty.maxHeapSizeBytes.isEmpty,
         empty.statsEnabled.isEmpty,
         empty.metricsEnabled.isEmpty,
@@ -91,9 +102,7 @@ object GarbageCollectorConfigTests extends TestSuite {
         restored == options,
         restored.hashCode() == options.hashCode(),
         defaults == empty,
-        withFutureKey == empty,
-        classOf[GarbageCollectorConfig].getConstructors.isEmpty,
-        !classOf[GarbageCollectorConfig].getMethods.exists(_.getName.contains("data"))
+        withFutureKey == empty
       )
     }
 

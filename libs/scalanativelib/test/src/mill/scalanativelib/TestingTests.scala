@@ -18,7 +18,8 @@ object TestingTests extends TestSuite {
             HelloNativeWorld.build(scalaVersion, scalaNativeVersion, mode).test.testForked()
           val Left(_: ExecResult.Failure[?]) = eval(testTask).runtimeChecked
 
-          // A compilation or setup failure cannot produce a report for the fixture's tests.
+          // Assert the generated JUnit XML report so a Scala 2.13 / Scala 3 fixture compile
+          // failure cannot be mistaken for the expected `ArgsParserTests.two` assertion failure.
           val reportPath = ExecutionPaths.resolve(eval.outPath, testTask).dest / "test-report.xml"
           assert(os.exists(reportPath))
           val report = XML.loadFile(reportPath.toIO)

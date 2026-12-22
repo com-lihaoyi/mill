@@ -3,9 +3,17 @@ package mill.scalanativelib.worker
 import java.nio.file.Paths
 import scala.concurrent.duration.*
 import scala.scalanative.build.{Config, GarbageCollectorConfig as NativeGC, MemorySize}
-import mill.scalanativelib.api.GarbageCollectorConfig
+import mill.scalanativelib.worker.api.GarbageCollectorConfig
 
-// The optional tuning path alone may link Scala Native 0.5.13 symbols.
+/**
+ * Bridges `worker.api.GarbageCollectorConfig` to `scala.scalanative.build.GarbageCollectorConfig`
+ * (added in Scala Native 0.5.13, `scala-native/scala-native#5277`).
+ *
+ * Maintainer note: keep 0.5.13+ and 0.5.14+ toolchain calls in dedicated `private object`s so the
+ * JVM verifies and resolves their `scala.scalanative.build` symbols lazily only after
+ * `ScalaNativeModule` has validated `scalaNativeVersion` (avoiding `NoClassDefFoundError` /
+ * `NoSuchMethodError` when linking modules configured with older 0.5.x versions).
+ */
 private object GarbageCollectorConfig0513 {
   def apply(config: Config, options: GarbageCollectorConfig): Config =
     config.withCompilerConfig(config.compilerConfig.withGarbageCollectorConfig { defaults =>
@@ -34,13 +42,13 @@ private object GarbageCollectorConfig0513 {
     })
 }
 
-// Isolated so 0.5.13 classpaths without `withMetricsEnabled` never resolve 0.5.14 symbols.
+// Isolated so 0.5.13 classpaths without `withMetricsEnabled` (#5570) never resolve 0.5.14 symbols.
 private object GarbageCollectorConfig0514 {
   def apply(gc: NativeGC, metricsEnabled: Boolean): NativeGC =
     gc.withMetricsEnabled(metricsEnabled)
 }
 
-// Isolated so < 0.5.14 classpaths without `withEmitTextualIR` never resolve 0.5.14 symbols.
+// Isolated so < 0.5.14 classpaths without `withEmitTextualIR` (#5722) never resolve 0.5.14 symbols.
 private object NativeConfig0514 {
   def withEmitTextualIR(config: Config, emitTextualIR: Boolean): Config =
     config.withCompilerConfig(config.compilerConfig.withEmitTextualIR(emitTextualIR))

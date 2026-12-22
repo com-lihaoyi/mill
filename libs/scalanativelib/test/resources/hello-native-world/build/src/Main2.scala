@@ -1,5 +1,5 @@
 package hello
 
 object Main2 extends App {
-  println("Hello from Main2")
+  println(s"Hello from ${getClass().getSimpleName()}")
 }
