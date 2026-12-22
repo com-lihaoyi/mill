@@ -36,6 +36,63 @@ private[scalanativelib] trait ScalaNativeWorkerApi {
       baseName: String
   ): Either[String, Object]
 
+  /**
+   * Binary-compatible overload carrying Scala Native 0.5.13+ options in an `@unroll`-extensible
+   * [[NativeConfigOptions]] case class (`@unroll` cannot be applied directly to the abstract
+   * `config` trait method above without breaking MiMa `ReversedMissingMethodProblem`).
+   */
+  def config(
+      mainClass: Either[String, String],
+      classpath: Seq[File],
+      nativeWorkdir: File,
+      nativeClang: File,
+      nativeClangPP: File,
+      nativeTarget: Option[String],
+      nativeCompileOptions: Seq[String],
+      nativeLinkingOptions: Seq[String],
+      nativeGC: String,
+      nativeLinkStubs: Boolean,
+      nativeLTO: String,
+      releaseMode: String,
+      nativeOptimize: Boolean,
+      nativeEmbedResources: Boolean,
+      nativeIncrementalCompilation: Boolean,
+      nativeDump: Boolean,
+      nativeMultithreading: Option[Boolean],
+      nativeServiceProviders: Map[String, Seq[String]],
+      logLevel: NativeLogLevel,
+      buildTarget: BuildTarget,
+      sourceLevelDebuggingConfig: SourceLevelDebuggingConfig,
+      baseName: String,
+      extraOptions: NativeConfigOptions
+  ): Either[String, Object] =
+    if (extraOptions == NativeConfigOptions.empty)
+      config(
+        mainClass,
+        classpath,
+        nativeWorkdir,
+        nativeClang,
+        nativeClangPP,
+        nativeTarget,
+        nativeCompileOptions,
+        nativeLinkingOptions,
+        nativeGC,
+        nativeLinkStubs,
+        nativeLTO,
+        releaseMode,
+        nativeOptimize,
+        nativeEmbedResources,
+        nativeIncrementalCompilation,
+        nativeDump,
+        nativeMultithreading,
+        nativeServiceProviders,
+        logLevel,
+        buildTarget,
+        sourceLevelDebuggingConfig,
+        baseName
+      )
+    else Left("The Scala Native worker does not support Scala Native 0.5.13+ options; update Mill")
+
   def nativeLink(nativeConfig: Object, outPath: File): File
 
   def getFramework(
@@ -68,3 +125,44 @@ private[scalanativelib] case class SourceLevelDebuggingConfig(
     generateLocalVariables: Boolean,
     customSourceRoots: Seq[Path]
 )
+
+/**
+ * Worker-bridge mirror of `mill.scalanativelib.api.GarbageCollectorConfig`, kept free of
+ * external serialization dependencies (`upickle`, `os-lib`). Append future parameters at the end
+ * with `@com.lihaoyi.unroll` and `= None` defaults to preserve binary compatibility.
+ */
+private[scalanativelib] final case class GarbageCollectorConfig(
+    initialHeapSizeBytes: Option[Long] = None,
+    maxHeapSizeBytes: Option[Long] = None,
+    threadHeapBlockSizeBytes: Option[Long] = None,
+    threads: Option[Int] = None,
+    timeRatio: Option[Double] = None,
+    freeRatio: Option[Double] = None,
+    maxFreeRatio: Option[Double] = None,
+    syncTimeoutMillis: Option[Long] = None,
+    syncWarningIntervalMillis: Option[Long] = None,
+    logLevel: Option[String] = None,
+    logFile: Option[Path] = None,
+    statsFile: Option[Path] = None,
+    statsEnabled: Option[Boolean] = None,
+    metricsEnabled: Option[Boolean] = None,
+    trapBasedYieldPoints: Option[Boolean] = None
+)
+
+private[scalanativelib] object GarbageCollectorConfig {
+  val empty: GarbageCollectorConfig = GarbageCollectorConfig()
+}
+
+/**
+ * Extensible container for Scala Native 0.5.13+ `NativeConfig` options passed across the
+ * Mill-to-worker classloader boundary without adding new `ScalaNativeWorkerApi.config` overloads.
+ * Append future parameters at the end with `@com.lihaoyi.unroll` and default values.
+ */
+private[scalanativelib] final case class NativeConfigOptions(
+    garbageCollectorConfig: GarbageCollectorConfig = GarbageCollectorConfig.empty,
+    emitTextualIR: Boolean = false
+)
+
+private[scalanativelib] object NativeConfigOptions {
+  val empty: NativeConfigOptions = NativeConfigOptions()
+}

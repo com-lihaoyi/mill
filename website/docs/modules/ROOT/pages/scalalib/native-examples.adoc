@@ -28,3 +28,42 @@ include::partial$example/scalalib/native/3-multi-module.adoc[]
 
 include::partial$example/scalalib/native/4-common-config.adoc[]
 
+== Garbage Collector Tuning
+
+On Scala Native 0.5.13 or newer, you can compile default garbage collector settings
+into the binary by overriding `nativeGarbageCollectorConfig` alongside `nativeGC`:
+
+[source,scala]
+----
+package build
+
+import mill.*
+import mill.scalanativelib.ScalaNativeModule
+import mill.scalanativelib.api.GarbageCollectorConfig
+
+object app extends ScalaNativeModule {
+  def scalaVersion = "3.3.7"
+  def scalaNativeVersion = "0.5.14"
+
+  override def nativeGC: T[String] = "immix"
+  override def nativeGarbageCollectorConfig: T[GarbageCollectorConfig] =
+    GarbageCollectorConfig.empty
+      .withInitialHeapSizeBytes(16L * 1024 * 1024)
+      .withMaxHeapSizeBytes(128L * 1024 * 1024)
+}
+----
+
+Unset options keep Scala Native's defaults, and runtime environment variables such
+as `GC_MAXIMUM_HEAP_SIZE` still override compiled values at startup. Supported
+options depend on the selected collector; invalid or unsupported values fail
+`nativeLink`. `withLogFile` and `withStatsFile` accept an `os.Path` (`withStatsFile`
+also requires `withStatsEnabled(true)`); to resolve a relative path from the running
+program's working directory instead, set `GC_LOG_FILE` or `GC_STATS_FILE` at runtime.
+See
+https://scala-native.org/en/latest/user/runtime.html[Scala Native's runtime and garbage collector documentation]
+for the full option list.
+
+On Scala Native 0.5.14 and newer, `withMetricsEnabled(false)` disables build-time
+`java.lang.management` memory metrics counters, and overriding
+`def nativeEmitTextualIR = true` (or setting `SCALANATIVE_EMIT_TEXTUAL_IR=true`)
+emits textual `.ll` LLVM IR instead of `.bc` bitcode.
