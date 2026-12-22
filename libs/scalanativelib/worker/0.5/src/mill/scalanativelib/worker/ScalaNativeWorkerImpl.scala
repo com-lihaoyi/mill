@@ -149,7 +149,7 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
     config(
       mainClass,
       classpath,
-      nativeWorkdir: File,
+      nativeWorkdir,
       nativeClang,
       nativeClangPP,
       nativeTarget,
