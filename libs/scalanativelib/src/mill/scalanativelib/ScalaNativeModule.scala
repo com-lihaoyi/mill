@@ -363,9 +363,10 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
       toWorkerApi(nativeBuildTarget()),
       toWorkerApi(nativeSourceLevelDebuggingConfig()),
       nativeBaseName(),
-      workerApi.NativeConfigOptions.empty
-        .withGarbageCollectorConfig(toWorkerApi(validatedGarbageCollectorConfig()))
-        .withEmitTextualIR(validatedEmitTextualIR())
+      workerApi.NativeConfigOptions(
+        garbageCollectorConfig = toWorkerApi(validatedGarbageCollectorConfig()),
+        emitTextualIR = validatedEmitTextualIR()
+      )
     )) match {
       case Right(config) => Result.Success(NativeConfig(config))
       case Left(error) => Result.Failure(error)
@@ -408,22 +409,23 @@ trait ScalaNativeModule extends ScalaModule with ScalaNativeModuleApi { outer =>
   ): workerApi.GarbageCollectorConfig =
     if (gcConfig == api.GarbageCollectorConfig.empty) workerApi.GarbageCollectorConfig.empty
     else
-      workerApi.GarbageCollectorConfig.empty
-        .withInitialHeapSizeBytes(gcConfig.initialHeapSizeBytes)
-        .withMaxHeapSizeBytes(gcConfig.maxHeapSizeBytes)
-        .withThreadHeapBlockSizeBytes(gcConfig.threadHeapBlockSizeBytes)
-        .withThreads(gcConfig.threads)
-        .withTimeRatio(gcConfig.timeRatio)
-        .withFreeRatio(gcConfig.freeRatio)
-        .withMaxFreeRatio(gcConfig.maxFreeRatio)
-        .withSyncTimeoutMillis(gcConfig.syncTimeoutMillis)
-        .withSyncWarningIntervalMillis(gcConfig.syncWarningIntervalMillis)
-        .withLogLevel(gcConfig.logLevel)
-        .withLogFile(gcConfig.logFile)
-        .withStatsFile(gcConfig.statsFile)
-        .withStatsEnabled(gcConfig.statsEnabled)
-        .withMetricsEnabled(gcConfig.metricsEnabled)
-        .withTrapBasedYieldPoints(gcConfig.trapBasedYieldPoints)
+      workerApi.GarbageCollectorConfig(
+        initialHeapSizeBytes = gcConfig.initialHeapSizeBytes,
+        maxHeapSizeBytes = gcConfig.maxHeapSizeBytes,
+        threadHeapBlockSizeBytes = gcConfig.threadHeapBlockSizeBytes,
+        threads = gcConfig.threads,
+        timeRatio = gcConfig.timeRatio,
+        freeRatio = gcConfig.freeRatio,
+        maxFreeRatio = gcConfig.maxFreeRatio,
+        syncTimeoutMillis = gcConfig.syncTimeoutMillis,
+        syncWarningIntervalMillis = gcConfig.syncWarningIntervalMillis,
+        logLevel = gcConfig.logLevel,
+        logFile = gcConfig.logFile.map(_.toNIO),
+        statsFile = gcConfig.statsFile.map(_.toNIO),
+        statsEnabled = gcConfig.statsEnabled,
+        metricsEnabled = gcConfig.metricsEnabled,
+        trapBasedYieldPoints = gcConfig.trapBasedYieldPoints
+      )
 
   // Generates native binary
   def nativeLink: T[PathRef] = Task {

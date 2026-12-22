@@ -1,8 +1,8 @@
 package mill.scalanativelib
 
-import java.lang.reflect.Modifier
-import mill.given
-import mill.api.{Discover, ExecResult, ExecutionPaths}
+import mill.{Task, given}
+import mill.api.{Discover, ExecResult, ExecutionPaths, MappedRoots}
+import mill.constants.PathVars
 import mill.scalanativelib.api.GarbageCollectorConfig
 import mill.testkit.{TestRootModule, UnitTester}
 import utest.*
@@ -49,11 +49,16 @@ object GarbageCollectorConfigTests extends TestSuite {
   object Configured0514 extends Base {
     def scalaNativeVersion = "0.5.14"
     override def nativeGC = "immix"
-    override def nativeGarbageCollectorConfig = GarbageCollectorConfig.empty
-      .withInitialHeapSizeBytes(16L * 1024 * 1024)
-      .withMaxHeapSizeBytes(128L * 1024 * 1024)
-      .withStatsEnabled(false)
-      .withMetricsEnabled(false)
+    override def nativeGarbageCollectorConfig = Task {
+      GarbageCollectorConfig(
+        initialHeapSizeBytes = Some(16L * 1024 * 1024),
+        maxHeapSizeBytes = Some(128L * 1024 * 1024),
+        logFile = Some(Task.dest / "gc.log"),
+        statsFile = Some(Task.dest / "gc-stats.csv"),
+        statsEnabled = Some(true),
+        metricsEnabled = Some(false)
+      )
+    }
     override lazy val millDiscover = Discover[this.type]
   }
 
@@ -73,36 +78,50 @@ object GarbageCollectorConfigTests extends TestSuite {
   val millSourcePath = os.Path(sys.env("MILL_TEST_RESOURCE_DIR")) / "features"
 
   val tests: Tests = Tests {
-    test("options are immutable, binary-compatibly encapsulated, and round-trip") {
-      val cls = classOf[GarbageCollectorConfig]
+    test("case class options support with* builders, relocatable os.Path JSON, and defaults") {
       val empty = GarbageCollectorConfig.empty
-      val options = empty
+      val viaBuilders = empty
         .withMaxHeapSizeBytes(128L * 1024 * 1024)
         .withStatsEnabled(false)
         .withMetricsEnabled(false)
-      val restored = upickle.default.read[GarbageCollectorConfig](upickle.default.write(options))
-      val defaults = upickle.default.read[GarbageCollectorConfig]("{}")
-      val withFutureKey = upickle.default.read[GarbageCollectorConfig]("""{"futureOption": true}""")
+      val viaCaseClass = GarbageCollectorConfig(
+        maxHeapSizeBytes = Some(128L * 1024 * 1024),
+        statsEnabled = Some(false),
+        metricsEnabled = Some(false)
+      )
+      val restored = upickle.read[GarbageCollectorConfig](upickle.write(viaBuilders))
+      val defaults = upickle.read[GarbageCollectorConfig]("{}")
+      val withFutureKey = upickle.read[GarbageCollectorConfig]("""{"futureOption": true}""")
+
+      val wsA = os.root / "tmp" / "mill-gc-ws-a"
+      val wsB = os.root / "tmp" / "mill-gc-ws-b"
+      val serializedPaths = MappedRoots.withMapping(Seq((PathVars.WORKSPACE, wsA))) {
+        upickle.write(
+          empty
+            .withLogFile(wsA / "logs" / "gc.log")
+            .withStatsFile(wsA / "logs" / "gc-stats.csv")
+            .withStatsEnabled(true)
+        )
+      }
+      val relocatedPaths = MappedRoots.withMapping(Seq((PathVars.WORKSPACE, wsB))) {
+        upickle.read[GarbageCollectorConfig](serializedPaths)
+      }
+
       assert(
-        Modifier.isFinal(cls.getModifiers),
-        !classOf[Product].isAssignableFrom(cls),
-        cls.getConstructors.forall(_.getParameterCount == 1),
-        !cls.getMethods.exists(m =>
-          m.getName == "copy" || m.getName == "unapply" || m.getName.contains("data")
-        ),
+        empty == GarbageCollectorConfig(),
         empty.toString == "GarbageCollectorConfig()",
-        options.toString ==
+        viaBuilders == viaCaseClass,
+        viaBuilders.toString ==
           "GarbageCollectorConfig(maxHeapSizeBytes = 134217728, statsEnabled = false, metricsEnabled = false)",
-        empty.maxHeapSizeBytes.isEmpty,
-        empty.statsEnabled.isEmpty,
-        empty.metricsEnabled.isEmpty,
-        options.maxHeapSizeBytes.contains(128L * 1024 * 1024),
-        options.statsEnabled.contains(false),
-        options.metricsEnabled.contains(false),
-        restored == options,
-        restored.hashCode() == options.hashCode(),
+        restored == viaBuilders,
+        restored.hashCode() == viaBuilders.hashCode(),
         defaults == empty,
-        withFutureKey == empty
+        withFutureKey == empty,
+        serializedPaths.contains("$WORKSPACE/logs/gc.log"),
+        serializedPaths.contains("$WORKSPACE/logs/gc-stats.csv"),
+        !serializedPaths.contains("mill-gc-ws-a"),
+        relocatedPaths.logFile.contains(wsB / "logs" / "gc.log"),
+        relocatedPaths.statsFile.contains(wsB / "logs" / "gc-stats.csv")
       )
     }
 
@@ -134,7 +153,7 @@ object GarbageCollectorConfigTests extends TestSuite {
       }
     }
 
-    test("Scala Native 0.5.14 links with metricsEnabled tuning and emits bitcode by default") -
+    test("Scala Native 0.5.14 links with metricsEnabled, logFile/statsFile, and emits bitcode") -
       UnitTester(Configured0514, millSourcePath).scoped { eval =>
         val Right(_) = eval(Configured0514.nativeLink).runtimeChecked
         val workdir = ExecutionPaths.resolve(eval.outPath, Configured0514.nativeWorkdir).dest

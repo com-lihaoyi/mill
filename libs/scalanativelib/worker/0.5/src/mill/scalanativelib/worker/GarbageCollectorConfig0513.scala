@@ -1,6 +1,5 @@
 package mill.scalanativelib.worker
 
-import java.nio.file.Paths
 import scala.concurrent.duration.*
 import scala.scalanative.build.{Config, GarbageCollectorConfig as NativeGC, MemorySize}
 import mill.scalanativelib.worker.api.GarbageCollectorConfig
@@ -33,8 +32,8 @@ private object GarbageCollectorConfig0513 {
       set(options.syncTimeoutMillis)((c, n) => c.withSyncTimeout(n.millis))
       set(options.syncWarningIntervalMillis)((c, n) => c.withSyncWarningInterval(n.millis))
       set(options.logLevel)((c, s) => c.withLogLevel(NativeGC.LogLevel(s)))
-      set(options.logFile)((c, s) => c.withLogFile(Paths.get(s)))
-      set(options.statsFile)((c, s) => c.withStatsFile(Paths.get(s)))
+      set(options.logFile)(_.withLogFile(_))
+      set(options.statsFile)(_.withStatsFile(_))
       set(options.statsEnabled)(_.withStatsEnabled(_))
       options.metricsEnabled.foreach(v => result = GarbageCollectorConfig0514(result, v))
       set(options.trapBasedYieldPoints)(_.withTrapBasedYieldPoints(_))
