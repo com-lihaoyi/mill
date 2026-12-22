@@ -1,6 +1,7 @@
 package mill.scalanativelib
 
 import mill.*
+import mill.util.Version
 import mill.api.Discover
 import mill.api.ExecutionPaths
 import mill.javalib.api.JvmWorkerUtil
@@ -18,6 +19,8 @@ object CompileRunTests extends TestSuite {
 
   val scala213 = sys.props.getOrElse("TEST_SCALA_2_13_VERSION_FOR_SCALANATIVE_4_2", ???)
   val scala33 = sys.props.getOrElse("TEST_SCALA_3_3_VERSION", ???)
+  // Lowest supported version
+  val scalaNative0_5_8 = "0.5.8"
   val scalaNative05 = sys.props.getOrElse("TEST_SCALANATIVE_0_5_VERSION", ???)
   val testUtestVersion = sys.props.getOrElse("TEST_UTEST_VERSION", ???)
 
@@ -38,6 +41,8 @@ object CompileRunTests extends TestSuite {
         extends Cross.ToSegments[ReleaseMode](v => List(v.toString))
 
     val matrix = Seq(
+      // Check oldest supported version
+      (scala33, scalaNative0_5_8, ReleaseMode.Debug),
       (scala33, scalaNative05, ReleaseMode.Debug),
       (scala213, scalaNative05, ReleaseMode.ReleaseFast)
     )
@@ -157,10 +162,15 @@ object CompileRunTests extends TestSuite {
 
         val paths = ExecutionPaths.resolve(eval.outPath, task)
         val stdout = os.proc(paths.dest / "out").call().out.lines()
-        // Since Scala Native 0.5.13 (scala-native#5032), `Main2.getClass.getSimpleName` returns
-        // `"Main2$"` for module objects, matching the JVM.
+        // Since Scala Native 0.5.13 `.getClass.getSimpleName` on objects returns a trailing `$`, matching the JVM.
+        // See https://github.com/scala-native/scala-native/pull/5032
+        val expected =
+          if (
+            Version.isAtLeast(scalaNativeVersion, "0.5.13")(using Version.IgnoreQualifierOrdering)
+          ) "Hello from Main2$"
+          else "Hello from Main2"
         assert(
-          stdout.contains("Hello from Main2$"),
+          stdout.contains(expected),
           result.evalCount > 0
         )
       }
