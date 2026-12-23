@@ -713,7 +713,7 @@
 <div class="nav-panel-explore" data-panel="explore">
   <div class="context">
     <span class="title">Mill Documentation</span>
-    <span class="version">1.4.1</span>
+    <span class="version">1.4.2</span>
   </div>
   <ul class="components">
     <li class="component is-current">
@@ -723,7 +723,7 @@
           <a href="../main-branch/index.html">main-branch</a>
         </li>
         <li class="version is-current is-latest">
-          <a href="../index.html">1.4.1</a>
+          <a href="../index.html">1.4.2</a>
         </li>
         <li class="version">
           <a href="../1.3.x/index.html">1.3.1</a>
@@ -783,7 +783,7 @@ as well as an example of two modules with a Scala Native application.</p>
 <h2 id="_simple"><a class="anchor" href="#_simple"></a>Simple</h2>
 <div class="sectionbody">
 <div class="listingblock">
-<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.1/mill-dist-1.4.1-example-scalalib-native-1-simple.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.1/example/scalalib/native/1-simple">browse</a>)</div>
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.2/mill-dist-1.4.2-example-scalalib-native-1-simple.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.2/example/scalalib/native/1-simple">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
 
@@ -828,7 +828,7 @@ Native for native integration and <code>mainargs</code> for command-line argumen
 <h2 id="_interop"><a class="anchor" href="#_interop"></a>Interop</h2>
 <div class="sectionbody">
 <div class="listingblock">
-<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.1/mill-dist-1.4.1-example-scalalib-native-2-interop.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.1/example/scalalib/native/2-interop">browse</a>)</div>
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.2/mill-dist-1.4.2-example-scalalib-native-2-interop.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.2/example/scalalib/native/2-interop">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
 
@@ -897,7 +897,7 @@ Tests: 1, Passed: 1, Failed: 0</code></pre>
 <h2 id="_multi_module"><a class="anchor" href="#_multi_module"></a>Multi-Module</h2>
 <div class="sectionbody">
 <div class="listingblock">
-<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.1/mill-dist-1.4.1-example-scalalib-native-3-multi-module.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.1/example/scalalib/native/3-multi-module">browse</a>)</div>
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.2/mill-dist-1.4.2-example-scalalib-native-3-multi-module.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.2/example/scalalib/native/3-multi-module">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
 
@@ -987,7 +987,7 @@ Bar.value: The string length of 'hello' is 5</code></pre>
 <h2 id="_common_config"><a class="anchor" href="#_common_config"></a>Common Config</h2>
 <div class="sectionbody">
 <div class="listingblock">
-<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.1/mill-dist-1.4.1-example-scalalib-native-4-common-config.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.1/example/scalalib/native/4-common-config">browse</a>)</div>
+<div class="title">build.mill (<a href="https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.2/mill-dist-1.4.2-example-scalalib-native-4-common-config.zip">download</a>, <a href="https://github.com/com-lihaoyi/mill/blob/1.4.2/example/scalalib/native/4-common-config">browse</a>)</div>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
 
@@ -1040,6 +1040,52 @@ true
 &gt; ./mill show nativeWorkdir
 ...</code></pre>
 </div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_garbage_collector_tuning"><a class="anchor" href="#_garbage_collector_tuning"></a>Garbage Collector Tuning</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>On Scala Native 0.5.13 or newer, you can compile default garbage collector settings
+into the binary by overriding <code>nativeGarbageCollectorConfig</code> alongside <code>nativeGC</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package build
+
+import mill.*
+import mill.scalanativelib.ScalaNativeModule
+import mill.scalanativelib.api.GarbageCollectorConfig
+
+object app extends ScalaNativeModule {
+  def scalaVersion = "3.3.7"
+  def scalaNativeVersion = "0.5.14"
+
+  override def nativeGC: T[String] = "immix"
+  override def nativeGarbageCollectorConfig: T[GarbageCollectorConfig] =
+    GarbageCollectorConfig.empty
+      .withInitialHeapSizeBytes(16L * 1024 * 1024)
+      .withMaxHeapSizeBytes(128L * 1024 * 1024)
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Unset options keep Scala Native&#8217;s defaults, and runtime environment variables such
+as <code>GC_MAXIMUM_HEAP_SIZE</code> still override compiled values at startup. Supported
+options depend on the selected collector; invalid or unsupported values fail
+<code>nativeLink</code>. <code>withLogFile</code> and <code>withStatsFile</code> accept an <code>os.Path</code> (<code>withStatsFile</code>
+also requires <code>withStatsEnabled(true)</code>); to resolve a relative path from the running
+program&#8217;s working directory instead, set <code>GC_LOG_FILE</code> or <code>GC_STATS_FILE</code> at runtime.
+See
+<a href="https://scala-native.org/en/latest/user/runtime.html">Scala Native&#8217;s runtime and garbage collector documentation</a>
+for the full option list.</p>
+</div>
+<div class="paragraph">
+<p>On Scala Native 0.5.14 and newer, <code>withMetricsEnabled(false)</code> disables build-time
+<code>java.lang.management</code> memory metrics counters, and overriding
+<code>def nativeEmitTextualIR = true</code> (or setting <code>SCALANATIVE_EMIT_TEXTUAL_IR=true</code>)
+emits textual <code>.ll</code> LLVM IR instead of <code>.bc</code> bitcode.</p>
 </div>
 </div>
 </div>
