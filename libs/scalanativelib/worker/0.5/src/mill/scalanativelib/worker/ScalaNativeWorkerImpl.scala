@@ -49,78 +49,6 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
   def discoverLinkingOptions(): Seq[String] = Discover.linkingOptions()
   def defaultGarbageCollector(): String = GC.default.name
 
-  def config(
-      mainClass: Either[String, String],
-      classpath: Seq[File],
-      nativeWorkdir: File,
-      nativeClang: File,
-      nativeClangPP: File,
-      nativeTarget: Option[String],
-      nativeCompileOptions: Seq[String],
-      nativeLinkingOptions: Seq[String],
-      nativeGC: String,
-      nativeLinkStubs: Boolean,
-      nativeLTO: String,
-      releaseMode: String,
-      nativeOptimize: Boolean,
-      nativeEmbedResources: Boolean,
-      nativeIncrementalCompilation: Boolean,
-      nativeDump: Boolean,
-      nativeMultithreading: Option[Boolean],
-      nativeServiceProviders: Map[String, Seq[String]],
-      logLevel: NativeLogLevel,
-      buildTarget: BuildTarget,
-      sourceLevelDebuggingConfig: SourceLevelDebuggingConfig,
-      baseName: String
-  ): Either[String, Config] = {
-    val nativeConfig =
-      ScalaNativeNativeConfig.empty
-        .withClang(nativeClang.toPath)
-        .withClangPP(nativeClangPP.toPath)
-        .withTargetTriple(nativeTarget)
-        .withCompileOptions(nativeCompileOptions)
-        .withLinkingOptions(nativeLinkingOptions)
-        .withGC(GC(nativeGC))
-        .withLinkStubs(nativeLinkStubs)
-        .withMode(Mode(releaseMode))
-        .withOptimize(nativeOptimize)
-        .withLTO(LTO(nativeLTO))
-        .withDump(nativeDump)
-        .withBuildTarget(buildTarget match {
-          case BuildTarget.Application => ScalaNativeBuildTarget.application
-          case BuildTarget.LibraryDynamic => ScalaNativeBuildTarget.libraryDynamic
-          case BuildTarget.LibraryStatic => ScalaNativeBuildTarget.libraryStatic
-        })
-        .withEmbedResources(nativeEmbedResources)
-        .withIncrementalCompilation(nativeIncrementalCompilation)
-        .withMultithreading(nativeMultithreading)
-        .withServiceProviders(nativeServiceProviders)
-        .withBaseName(baseName)
-        .withSourceLevelDebuggingConfig(
-          _.enabled(sourceLevelDebuggingConfig.enabled)
-            .generateFunctionSourcePositions(
-              sourceLevelDebuggingConfig.generateFunctionSourcePositions
-            )
-            .generateLocalVariables(sourceLevelDebuggingConfig.generateLocalVariables)
-            .withCustomSourceRoots(sourceLevelDebuggingConfig.customSourceRoots)
-        )
-
-    val config = Config.empty
-      .withClassPath(classpath.map(_.toPath))
-      .withBaseDir(nativeWorkdir.toPath)
-      .withCompilerConfig(nativeConfig)
-      .withLogger(logger(logLevel))
-
-    if (buildTarget == BuildTarget.Application) {
-      mainClass match {
-        case Left(error) =>
-          Left(error)
-        case Right(mainClass) =>
-          Right(config.withMainClass(Some(mainClass)))
-      }
-    } else Right(config)
-  }
-
   override def config(
       mainClass: Either[String, String],
       classpath: Seq[File],
@@ -144,32 +72,57 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
       buildTarget: BuildTarget,
       sourceLevelDebuggingConfig: SourceLevelDebuggingConfig,
       baseName: String,
+      // New since Mill after 1.4.1
       extraOptions: NativeConfigOptions
-  ): Either[String, Config] =
-    config(
-      mainClass,
-      classpath,
-      nativeWorkdir,
-      nativeClang,
-      nativeClangPP,
-      nativeTarget,
-      nativeCompileOptions,
-      nativeLinkingOptions,
-      nativeGC,
-      nativeLinkStubs,
-      nativeLTO,
-      releaseMode,
-      nativeOptimize,
-      nativeEmbedResources,
-      nativeIncrementalCompilation,
-      nativeDump,
-      nativeMultithreading,
-      nativeServiceProviders,
-      logLevel,
-      buildTarget,
-      sourceLevelDebuggingConfig,
-      baseName
-    ).flatMap { baseConfig =>
+  ): Either[String, Config] = {
+    val nativeConfig = ScalaNativeNativeConfig.empty
+      .withClang(nativeClang.toPath)
+      .withClangPP(nativeClangPP.toPath)
+      .withTargetTriple(nativeTarget)
+      .withCompileOptions(nativeCompileOptions)
+      .withLinkingOptions(nativeLinkingOptions)
+      .withGC(GC(nativeGC))
+      .withLinkStubs(nativeLinkStubs)
+      .withMode(Mode(releaseMode))
+      .withOptimize(nativeOptimize)
+      .withLTO(LTO(nativeLTO))
+      .withDump(nativeDump)
+      .withBuildTarget(buildTarget match {
+        case BuildTarget.Application => ScalaNativeBuildTarget.application
+        case BuildTarget.LibraryDynamic => ScalaNativeBuildTarget.libraryDynamic
+        case BuildTarget.LibraryStatic => ScalaNativeBuildTarget.libraryStatic
+      })
+      .withEmbedResources(nativeEmbedResources)
+      .withIncrementalCompilation(nativeIncrementalCompilation)
+      .withMultithreading(nativeMultithreading)
+      .withServiceProviders(nativeServiceProviders)
+      .withBaseName(baseName)
+      .withSourceLevelDebuggingConfig(
+        _.enabled(sourceLevelDebuggingConfig.enabled)
+          .generateFunctionSourcePositions(
+            sourceLevelDebuggingConfig.generateFunctionSourcePositions
+          )
+          .generateLocalVariables(sourceLevelDebuggingConfig.generateLocalVariables)
+          .withCustomSourceRoots(sourceLevelDebuggingConfig.customSourceRoots)
+      )
+
+    val config = Config.empty
+      .withClassPath(classpath.map(_.toPath))
+      .withBaseDir(nativeWorkdir.toPath)
+      .withCompilerConfig(nativeConfig)
+      .withLogger(logger(logLevel))
+
+    val configOpt = if (buildTarget == BuildTarget.Application) {
+      mainClass match {
+        case Left(error) =>
+          Left(error)
+        case Right(mainClass) =>
+          Right(config.withMainClass(Some(mainClass)))
+      }
+    } else Right(config)
+
+    // Scala Native 0.5.13/0.5.14
+    configOpt.flatMap { baseConfig =>
       val withTextualIR =
         if (extraOptions.emitTextualIR) NativeConfig0514.withEmitTextualIR(baseConfig, true)
         else baseConfig
@@ -183,6 +136,7 @@ class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWo
         }
       }
     }
+  }
 
   def nativeLink(nativeConfig: Object, outDirectory: File): File = {
     val config = nativeConfig.asInstanceOf[Config]
