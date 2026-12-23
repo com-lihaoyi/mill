@@ -31,19 +31,19 @@ object Deps {
   val testScala33Version = "3.3.7"
 
   object Scalajs_1 {
-    val scalaJsVersion = "1.22.0"
+    val scalaJsVersion = "1.23.0"
     val scalajsEnvJsdomNodejs =
       mvn"org.scala-js::scalajs-env-jsdom-nodejs:1.1.1".withDottyCompat(scalaVersion)
     val scalajsEnvExoegoJsdomNodejs =
       mvn"net.exoego::scalajs-env-jsdom-nodejs:2.1.0".withDottyCompat(scalaVersion)
-    val scalajsEnvNodejs = mvn"org.scala-js::scalajs-env-nodejs:1.6.0".withDottyCompat(scalaVersion)
+    val scalajsEnvNodejs = mvn"org.scala-js::scalajs-env-nodejs:1.7.0".withDottyCompat(scalaVersion)
     val scalajsEnvPhantomjs =
       mvn"org.scala-js::scalajs-env-phantomjs:1.0.0".withDottyCompat(scalaVersion)
     val scalajsEnvSelenium =
       mvn"org.scala-js::scalajs-env-selenium:1.1.1".withDottyCompat(scalaVersion)
     val scalajsEnvPlaywright =
       mvn"io.github.thijsbroersen::scala-js-env-playwright:0.3.2"
-    val scalajsJsEnvs = mvn"org.scala-js::scalajs-js-envs:1.6.0".withDottyCompat(scalaVersion)
+    val scalajsJsEnvs = mvn"org.scala-js::scalajs-js-envs:1.7.0".withDottyCompat(scalaVersion)
     val scalajsSbtTestAdapter =
       mvn"org.scala-js::scalajs-sbt-test-adapter:${scalaJsVersion}".withDottyCompat(scalaVersion)
     val scalajsLinker =
@@ -51,11 +51,13 @@ object Deps {
     val scalajsLinkerInterface =
       mvn"org.scala-js::scalajs-linker-interface:$scalaJsVersion".withDottyCompat(scalaVersion)
     val scalajsImportMap =
+      mvn"com.armanbilge::scalajs-importmap:0.2.0".withDottyCompat(scalaVersion)
+    val scalajsImportMap_1_16 =
       mvn"com.armanbilge::scalajs-importmap:0.1.1".withDottyCompat(scalaVersion)
   }
 
   object Scalanative_0_5 {
-    val scalanativeVersion = "0.5.12"
+    val scalanativeVersion = "0.5.14"
     // Workaround for https://github.com/com-lihaoyi/mill/issues/6780:
     // prefer Scala 2.13 published toolchain artifacts.
     val scalanativeTools = mvn"org.scala-native:tools_2.13:${scalanativeVersion}"
@@ -231,7 +233,7 @@ object Deps {
   // native-terminal uses FFM on Java >= 22, which requires GraalVM >= 25 for native images
   // on AArch64 (see oracle/graal#8113 and Settings.graalvmJvmId)
   val nativeTerminal = mvn"io.github.alexarchambault.native-terminal:native-terminal:0.1.0"
-  val zinc = mvn"org.scala-sbt::zinc:2.1.2"
+  val zinc = mvn"org.scala-sbt::zinc:2.1.3"
   // keep in sync with doc/antora/antory.yml
   val bsp4j = mvn"ch.epfl.scala:bsp4j:2.2.0-M2"
   // https://github.com/google/gson/releases/tag/gson-parent-2.13.2
@@ -258,7 +260,7 @@ object Deps {
   val kotlinStdlib = mvn"org.jetbrains.kotlin:kotlin-stdlib:$kotlinVersion"
   val groovyVersion_lowerBound = "4.0.28"
   val groovyCompiler_lowerBound = mvn"org.apache.groovy:groovy:$groovyVersion_lowerBound"
-  val groovyVersion = "6.0.0"
+  val groovyVersion = "6.0.1"
   val groovyCompiler_runtime = mvn"org.apache.groovy:groovy:$groovyVersion"
 
   /** Used for the `mill init` from a Maven project. */
@@ -319,7 +321,7 @@ object Deps {
     val ktlint_runtime = mvn"com.pinterest.ktlint:ktlint-core:0.49.1"
     val owaspDependencyCheckCli_runtime = mvn"org.owasp:dependency-check-cli:13.1.0"
     val palantirFormat_runtime = mvn"com.palantir.javaformat:palantir-java-format:2.103.0"
-    val pmdDist_runtime = mvn"net.sourceforge.pmd:pmd-dist:7.29.0"
+    val pmdDist_runtime = mvn"net.sourceforge.pmd:pmd-dist:7.30.0"
     val proguard_runtime = mvn"com.guardsquare:proguard-base:7.10.0"
     val revApi_runtime = mvn"org.revapi:revapi-standalone:0.12.1"
     val sbtTestInterface = mvn"com.github.sbt:junit-interface:0.13.2"

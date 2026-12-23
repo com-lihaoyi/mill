@@ -29,7 +29,7 @@ error:   |
 error: help: Remove extraneous `f` prefix
 error: ...
 error: Found 2 errors.
-error: [*] 2 fixable with the `--fix` option.
+error: [*] 2 fixable with `--fix`.
 
 */
 

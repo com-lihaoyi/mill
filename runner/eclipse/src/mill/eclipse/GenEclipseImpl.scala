@@ -1,15 +1,16 @@
 package mill.eclipse
 
-import mill.api.daemon.internal.eclipse.ResolvedModule
+import mill.api.daemon.internal.eclipse.{GenEclipseInternalApi, ResolvedModule}
 import mill.api.daemon.internal.{
   EvaluatorApi,
-  JavaModuleApi,
+  IdeUtils,
+  JavaModuleDepsApi,
   KotlinModuleApi,
+  ModuleAdapter,
   ModuleApi,
   ScalaModuleApi,
   TaskApi,
-  TestModuleApi,
-  IdeUtils
+  TestModuleApi
 }
 
 import java.nio.file.{Files, Path, Paths}
@@ -77,9 +78,9 @@ class GenEclipseImpl(private val evaluators: Seq[EvaluatorApi]) {
   private def getAggregatedJavaModules(evaluator: EvaluatorApi): Map[Path, JavaModuleDto] = {
     val aggregatedJavaModules = mutable.Map.empty[Path, JavaModuleDto]
 
-    val allJavaModules = transitiveModules(evaluator.rootModule)
+    val allJavaModules: Seq[JavaModuleDepsApi] = transitiveModules(evaluator.rootModule)
       .filter(module => isOnlyJavaModuleApi(module))
-      .collect(module => module.asInstanceOf[JavaModuleApi])
+      .collect { case ModuleAdapter[JavaModuleDepsApi](module) => module }
 
     for (javaModule <- allJavaModules) {
       val childModuleDir = javaModule.moduleDirJava
@@ -90,11 +91,11 @@ class GenEclipseImpl(private val evaluators: Seq[EvaluatorApi]) {
         // is a test module but for whatever reason no parent with production code, then also add
         // a new DTO for it as well!
         aggregatedJavaModules +=
-          (childModuleDir ->
-            JavaModuleDto(evaluator, javaModule, mutable.Set.empty[JavaModuleApi]))
+          (childModuleDir -> JavaModuleDto(evaluator, javaModule, mutable.Set.empty))
       } else {
         // This is a test module that will be added to the parent Java Module.
-        parentJavaModule.addSourceSetModule(javaModule)
+        parentJavaModule.
+        addSourceSetModule(javaModule)
       }
     }
 
@@ -115,7 +116,7 @@ class GenEclipseImpl(private val evaluators: Seq[EvaluatorApi]) {
 
     for ((path, dto) <- aggregatedJavaModules) {
       val evaluator = dto.evaluatorApi
-      val moduleTask = dto.module.genEclipseInternal().genEclipseModuleInformation()
+      val moduleTask = dto.module.adaptTo[GenEclipseInternalApi].get.genEclipseModuleInformation()
 
       val resolvedModule = evaluator.executeApi(Seq(moduleTask)).executionResults match {
         case r if r.transitiveFailingApi.nonEmpty =>
@@ -127,7 +128,9 @@ class GenEclipseImpl(private val evaluators: Seq[EvaluatorApi]) {
 
       val sourceSetModuleTasks = mutable.Set.empty[TaskApi[ResolvedModule]]
       dto.sourceSetModules.foreach(module =>
-        sourceSetModuleTasks += module.genEclipseInternal().genEclipseModuleInformation()
+        sourceSetModuleTasks += module.adaptTo[
+          GenEclipseInternalApi
+        ].get.genEclipseModuleInformation()
       )
 
       val sourceSetResolvedModules = {
@@ -375,13 +378,13 @@ object GenEclipseImpl {
    *  the box - it is only supported via third-party plug-ins.
    */
   private def isOnlyJavaModuleApi(module: ModuleApi): Boolean =
-    module.isInstanceOf[JavaModuleApi] && !module.isInstanceOf[
-      ScalaModuleApi
-    ] && !module.isInstanceOf[KotlinModuleApi]
+    module.adaptTo[JavaModuleDepsApi].isDefined &&
+      module.adaptTo[ScalaModuleApi].isEmpty &&
+      module.adaptTo[KotlinModuleApi].isEmpty
 
   /** Checks whether or not a specific module is also a test module containing test sources */
-  private def isTestModule(javaModule: JavaModuleApi): Boolean =
-    javaModule.isInstanceOf[TestModuleApi]
+  private def isTestModule(javaModule: JavaModuleDepsApi): Boolean =
+    javaModule.adaptTo[TestModuleApi].isDefined
 
   /**
    *  When we have a dependency from any module, we want to provide to Eclipse as much information
@@ -450,12 +453,12 @@ object GenEclipseImpl {
    *  @param module the (production code) module that will be the base for the Eclipse project
    *  @param sourceSetModules Mill modules used for direct nested test source sets
    */
-  private case class JavaModuleDto(
-      evaluatorApi: EvaluatorApi,
-      module: JavaModuleApi,
-      sourceSetModules: mutable.Set[JavaModuleApi]
+  private class JavaModuleDto(
+      val evaluatorApi: EvaluatorApi,
+      val module: JavaModuleDepsApi,
+      val sourceSetModules: mutable.Set[JavaModuleDepsApi]
   ) {
-    def addSourceSetModule(module: JavaModuleApi): Unit = {
+    def addSourceSetModule(module: JavaModuleDepsApi): Unit = {
       sourceSetModules += module
     }
   }

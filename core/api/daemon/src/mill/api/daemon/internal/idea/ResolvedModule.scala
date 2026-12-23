@@ -1,12 +1,12 @@
 package mill.api.daemon.internal.idea
 
 import mill.api.daemon.Segments
-import mill.api.daemon.internal.JavaModuleApi
+import mill.api.daemon.internal.JavaModuleDepsApi
 
 final case class ResolvedModule(
     segments: Segments,
     scopedCpEntries: Seq[(path: java.nio.file.Path, scope: Option[String])],
-    module: JavaModuleApi,
+    module: JavaModuleDepsApi,
     pluginClasspath: Seq[java.nio.file.Path],
     scalaOptions: Seq[String],
     scalaCompilerClasspath: Seq[java.nio.file.Path],

@@ -349,7 +349,7 @@ Exceptions are preparation commits for releases, which are meant to be pushed wi
 * The title should be meaningful and may contain the pull request number in parentheses (typically automatically generated on GitHub)
 * The description should contain additional required details, which typically reflect the content of the first PR comment
 * A full link to the pull request should be added via a line: `Pull request: <link>`
-* If the PR has multiple authors but is merged as a single sqashed commit, those authors should be included via a line for each co-author: `Co-authored-by: <author>`
+* If the PR has multiple authors but is merged as a single squashed commit, those authors should be included via a line for each co-author: `Co-authored-by: <author>`
 * If the message contains links to other issues or pull requests, you should use full URLs to reference them
 
 == Misc

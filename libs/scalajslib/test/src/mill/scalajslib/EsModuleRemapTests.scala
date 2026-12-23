@@ -31,6 +31,22 @@ object EsModuleRemapTests extends TestSuite {
     }
   }
 
+  object EsModuleRemap123 extends TestRootModule with ScalaJSModule {
+    override def scalaVersion = "2.13.18"
+    override def scalaJSVersion = "1.23.0"
+    override def scalaJSSourceMap = false
+    override def moduleKind = ModuleKind.ESModule
+
+    override def scalaJSImportMap: T[Seq[ESModuleImportMapping]] = Seq(
+      ESModuleImportMapping.Prefix("@stdlib/linspace", remapTo)
+    )
+
+    override lazy val millDiscover = {
+      import mill.util.TokenReaders.given
+      Discover[this.type]
+    }
+  }
+
   object OldJsModule extends TestRootModule with ScalaJSModule {
     override def scalaVersion = "2.13.16"
     override def scalaJSVersion = "1.15.0"
@@ -62,6 +78,21 @@ object EsModuleRemapTests extends TestSuite {
         assert(os.exists(mainPath))
         val rawJs = os.read.lines(mainPath)
         assert(rawJs(1).contains(remapTo))
+      }
+    }
+
+    test("should remap the esmodule on Scala.js 1.23+") {
+      UnitTester(EsModuleRemap123, millSourcePath).scoped { evaluator =>
+        val Right(result) =
+          evaluator(EsModuleRemap123.fastLinkJS).runtimeChecked
+        val publicModules = result.value.publicModules.toSeq
+        assert(publicModules.length == 1)
+        val main = publicModules.head
+        assert(main.jsFileName == "main.js")
+        val mainPath = result.value.dest.path / "main.js"
+        assert(os.exists(mainPath))
+        val rawJs = os.read(mainPath)
+        assert(rawJs.contains(remapTo))
       }
     }
 

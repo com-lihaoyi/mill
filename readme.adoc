@@ -1,5 +1,5 @@
 = image:website/docs/logo.svg[title=Mill Logo] Mill: A Better Build Tool for Java, Scala, & Kotlin
-:mill-stable-version: 1.4.1
+:mill-stable-version: 1.4.2
 :link-github: https://github.com/com-lihaoyi/mill
 :link-current-doc-site: https://mill-build.org
 :link-mill-moduledefs: https://github.com/com-lihaoyi/mill-moduledefs
@@ -83,7 +83,11 @@ Test run foo.FooTest finished: 0 failed, 0 ignored, 2 total, ...
 
 | `main`
 | _active_
-| Current development branch, targeting Mill 1.4.x
+| Current development branch, targeting Mill 1.5.x
+
+| `1.4.x`
+| _active_
+| Maintenance branch targeting Mill 1.4.x
 
 | `1.3.x`
 | _on-demand_
@@ -121,4 +125,4 @@ All other changes were ported to the `1.3.x` and the `main` branch.
 * _main_ - current development branch. Contributions and PRs should target this branch.
 * _active_ - this branch get contributions and back-ports of selected features
 * _on-demand_ - this branch is no longer actively developed, but if you need some changes or backports, reach out to us
-* _legacy_ - this branch is no longer actively developed and don't receice changes or new releases
+* _legacy_ - this branch is no longer actively developed and don't receive changes or new releases
