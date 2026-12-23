@@ -10,8 +10,8 @@ import mill.api.*
 import mill.api.daemon.internal.{
   EvaluatorApi,
   IdeUtils,
-  JavaModuleApi,
   MillBuildRootModuleApi,
+  ModuleAdapter,
   ModuleApi,
   ScalaJSModuleApi,
   ScalaModuleApi,
@@ -19,7 +19,14 @@ import mill.api.daemon.internal.{
   TaskApi,
   TestModuleApi
 }
-import mill.api.daemon.internal.idea.{Element, IdeaConfigFile, JavaFacet, ResolvedModule}
+import mill.api.daemon.internal.idea.{
+  Element,
+  GenIdeaInternalApi,
+  GenIdeaModuleApi,
+  IdeaConfigFile,
+  JavaFacet,
+  ResolvedModule
+}
 import mill.util.BuildInfo
 import org.eclipse.jgit.ignore.{FastIgnoreRule, IgnoreNode}
 import os.SubPath
@@ -141,16 +148,18 @@ class GenIdeaImpl(
         }
       }
 
-    val modules: Seq[(segments: Segments, module: JavaModuleApi, evaluator: EvaluatorApi)] =
+    type SupportedModule = ModuleApi & GenIdeaModuleApi
+
+    val modules: Seq[(segments: Segments, module: SupportedModule, evaluator: EvaluatorApi)] =
       foundModules
         .collect {
-          case x @ (module = m: JavaModuleApi) if !m.skipIdea =>
+          case x @ (module = m: SupportedModule) if !m.skipIdea =>
             (segments = x.segments, module = m, evaluator = x.evaluator)
         }
         .distinct
 
     lazy val modulesByEvaluator
-        : Map[EvaluatorApi, Seq[(segments: Segments, module: JavaModuleApi)]] =
+        : Map[EvaluatorApi, Seq[(segments: Segments, module: SupportedModule)]] =
       modules.groupMap(_.evaluator) { m => (segments = m.segments, module = m.module) }
 
     // is head the right one?
@@ -158,11 +167,20 @@ class GenIdeaImpl(
       .map(url => os.Path(java.nio.file.Paths.get(url.toURI)))
 
     def resolveTasks: Map[EvaluatorApi, Seq[TaskApi[ResolvedModule]]] =
-      modulesByEvaluator.map { case (ev, ms) =>
+      modulesByEvaluator.map { (ev, ms) =>
         (
           ev,
-          ms.map { m =>
-            m.module.genIdeaInternal().genIdeaResolvedModule(ideaConfigVersion, m.segments)
+          ms.map {
+            // We assume, all GenIdeaModuleApi modules, also can adapt to GenIdeaInternalApi
+            case m @ (module = ModuleAdapter[GenIdeaInternalApi](im)) =>
+              im.genIdeaResolvedModule(
+                ideaConfigVersion,
+                m.segments
+              )
+            case m =>
+              Task.Anon {
+                Task.fail(s"Module '${m.segments.render}' can't adapt to GenIdeaInternalApi")
+              }
           }
         )
       }

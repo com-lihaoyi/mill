@@ -33,7 +33,7 @@ trait KotlinIdeaModule extends KotlinModule {
 
       if (kotlinFriendModulesChecked.nonEmpty) {
         val redirectedFriendPaths = Task.traverse(kotlinFriendModulesChecked)(friend =>
-          Task.Anon { friend.genIdeaInternalExt().ideaCompileOutput().path }
+          Task.Anon { os.Path(friend.genIdeaInternalExt().ideaCompileOutput()) }
         )()
         options += redirectedFriendPaths
           .map(path => "$MODULE_DIR$/../../" + (path.relativeTo(BuildCtx.workspaceRoot)).toString)

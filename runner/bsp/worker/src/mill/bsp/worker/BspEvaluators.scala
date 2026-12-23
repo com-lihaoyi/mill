@@ -5,8 +5,9 @@ import mill.api.daemon.internal.bsp.BspModuleApi
 import mill.api.daemon.internal.{
   BaseModuleApi,
   EvaluatorApi,
-  JavaModuleApi,
+  JavaModuleDepsApi,
   MillBuildRootModuleApi,
+  ModuleAdapter,
   ModuleApi,
   TaskApi
 }
@@ -53,7 +54,10 @@ class BspEvaluators(
     evaluators
       .flatMap { ev =>
         val tasks = Utils.transitiveModules(ev.rootModule)
-          .collect { case m: JavaModuleApi => taskSelector(m.bspJavaModule()) }
+          .collect {
+            case ModuleAdapter[BspJavaModuleApi](m) =>
+              taskSelector(m)
+          }
 
         Utils.findInputTasks(tasks) match {
           case Nil => Seq.empty
@@ -86,10 +90,12 @@ class BspEvaluators(
     val bspIdByModule = modulesById.view.mapValues(_._1).map(_.swap).toMap
     val targetSnapshots = modulesIdList.map { case (id, (module, _)) =>
       val dependencyUris = module match {
-        case jm: JavaModuleApi =>
+        case ModuleAdapter[JavaModuleDepsApi](jm) =>
           (jm.recursiveModuleDeps ++ jm.compileModuleDepsChecked)
             .distinct
-            .collect { case bm: BspModuleApi => bm }
+            .collect {
+              case ModuleAdapter[BspModuleApi](bm) => bm
+            }
             .flatMap(bm => bspIdByModule.get(bm).map(_.getUri))
             .sorted
         case _ => Nil

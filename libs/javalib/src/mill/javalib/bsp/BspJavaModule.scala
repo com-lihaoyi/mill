@@ -1,7 +1,6 @@
 package mill.javalib.bsp
 
 import java.nio.file.Path
-
 import mill.api.daemon.internal.bsp.BspJavaModuleApi
 import mill.Task
 import mill.api.daemon.internal.{EvaluatorApi, internal}
@@ -11,11 +10,17 @@ import mill.javalib.internal.WrappedSources
 import mill.api.JsonFormatters.given
 import mill.api.daemon.internal.TaskApi
 
+import scala.reflect.ClassTag
+
 trait BspJavaModule extends mill.api.Module with BspJavaModuleApi {
   private[mill] def isScript: Boolean = false
 
   def javaModuleRef: mill.api.ModuleRef[JavaModule & BspModule]
   val jm = javaModuleRef()
+
+  // Forward to wrapped module
+  override def adaptTo[T: ClassTag]: Option[T] = jm.adaptTo[T]
+
   override private[mill] def bspBuildTargetInverseSources[T](
       id: T,
       searched: String
@@ -179,7 +184,7 @@ object BspJavaModule {
     @internal
     object internalBspJavaModule extends BspJavaModule {
       private[mill] def isScript = jm0.isScript
-      def javaModuleRef = mill.api.ModuleRef(jm0)
+      override def javaModuleRef = mill.api.ModuleRef(jm0)
     }
   }
 
