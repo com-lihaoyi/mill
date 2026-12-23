@@ -15,6 +15,66 @@ _The changelog below is for tagged, stable releases. For unstable releases,
 see the list at https://repo1.maven.org/maven2/com/lihaoyi/mill-dist_
 
 
+[#1-4-2]
+=== 1.4.2
+:version: 1.4.2
+:milestone-name: 1.4.2
+:milestone: 162
+:prev-version: 1.4.1
+_2026-12-23_
+
+__Changes since Mill {prev-version}:__
+
+* javalib: Use https:// and ssh:// rather than git:// for GitHub and GitLab SCM URLs ({link-pr}/8023[8023])
+* scalalib: Misc improvements for `ScalaNightlyModule` ({link-pr}/8001[8001])
+* javalib: Apply `depManagement` to transitive dependencies of `compileMvnDeps` ({link-pr}/8028[8028])
+* javalib: Stop downloads from hanging after PGP signing, fixing flaky tests ({link-pr}/8046[8046])
+* core: Probe each selector, not the whole argument group, as a script module ({link-pr}/8014[8014])
+* util: New `UserAgent` API and customizing env var `MILL_USER_AGENT` ({link-pr}/8053[8053])
+* BSP: Forward Scala's code actions to BSP clients ({link-pr}/8042[8042])
+* testkit: UnitTester: Wait until all task output is streamed to the client ({link-pr}/8041[8041])
+* scalajslib: support Scala.js 1.23 WebAssembly modules ({link-pr}/7972[7972])
+* scalanativelib: Support Scala Native garbage collector tuning and metrics ({link-pr}/7986[7986])
+
+__Internal changes:__
+
+* CI: Build all publishable artifacts to detect issues
+* Don't reference unreachable sources in docs
+* CI: make publish artifact check non-selective
+* Update docs to include 1.4.1
+* Add 1.4.1 to MiMa checks
+* Update Mill to 1.4.1
+* Bump Scala 2.12 in various examples ({link-pr}/8026[8026])
+* CI: Run the Arrow example on an ARM runner of its own ({link-pr}/8051[8051])
+* Format java sources
+* Give the first BSP request in BspConcurrencyTests time to compile the build ({link-pr}/8043[8043])
+* Keep Python tool versions in `requirements.txt` eligable for updates ({link-pr}/8045[8045])
+* CI: Authenticate the GitHub API lookups of PEX SCIE bundles in CI ({link-pr}/8044[8044])
+* Fix Scala Native tests, add lowest supported version to test martrix ({link-pr}/8070[8070])
+* Fix typos in documentation ({link-pr}/8069[8069])
+* CI: use dedicated cache action for Mill downloaded exec's ({link-pr}/8052[8052])
+* scalanativelib: Cleanup worker API, use `@unroll` ({link-pr}/8076[8076])
+
+__Dependency updates:__
+
+* Update classgraph to 4.8.201 ({link-pr}/8027[8027])
+* Update jib-core to 0.28.4 ({link-pr}/8024[8024], {link-pr}/8037[8037])
+* Update dependency-check-cli to 13.1.0 ({link-pr}/8039[8039])
+* Update zio-test to 2.1.28 ({link-pr}/8038[8038])
+* Update error_prone_core to 2.54.0 ({link-pr}/8050[8050])
+* Update javaparser-core to 3.29.0 ({link-pr}/8049[8049])
+* Update logback-classic to 1.6.10 ({link-pr}/8056[8056])
+* Update protobuf-java to 4.37.1 ({link-pr}/8057[8057])
+* Update scala-cli-bsp to 1.20.0 ({link-pr}/8059[8059])
+* Update zinc to 2.1.3 ({link-pr}/8040[8040], {link-pr}/8066[8066])
+* Update groovy to 6.0.1 ({link-pr}/8018[8018])
+* Update pmd-dist to 7.30.0 ({link-pr}/8005[8005])
+* Update scalajs to 1.7.0 ({link-pr}/7940[7940])
+* Update scala native to 0.5.14 ({link-pr}/8068[8068])
+* Update uv from 0.10.4 to 0.13.17 in /libs/pythonlib/tools ({link-pr}/8065[8065])
+* Update ruff to 0.17.7 and adapt test case ({link-pr}/8072[8072])
+
+
 [#1-4-1]
 === 1.4.1
 :version: 1.4.1
@@ -47,8 +107,6 @@ __Changes since Mill {prev-version}:__
 
 *We added a {link-github}/blob/main/LLM_POLICY.md[LLM Policy] to the project ({link-pr}/7982[7982])*
 
-**Features and Improvements**
-
 * Queue for the meta-build write lock after repeated failed try-writes ({link-pr}/7957[7957]) - this should fix some live-locks in multi-client scenarios or concurrent BSP requests.
 * Regenerate wrapped build sources when the build moves to another folder ({link-pr}/7965[7965])
 * Keep `--debug` from re-running every compile ({link-pr}/7959[7959])
@@ -59,7 +117,7 @@ __Changes since Mill {prev-version}:__
 * Add more precompiled Scala compiler bridge versions ({link-pr}/7267[7267])
 * Port android screenshot tests to preview screenshot test engine `0.0.1-alpha17` ({link-pr}/7945[7945])
 
-**Internal changes and dependency updates**
+__Internal changes and dependency updates:__
 
 * Update GraalVM to 25 ({link-pr}/7947[7947])
 * Fix detection of a usable sbt executable/script ({link-pr}/7962[7962])
@@ -90,8 +148,6 @@ _2026-11-20_
 
 __Changes since Mill {prev-version}:__
 
-**Features and Improvements**
-
 * Document the jvmVersion better ({link-pr}/7877[7877])
 * Quarkus: Conditional ext dependencies and fixes ({link-pr}/7832[7832])
 * Include `scalaCompilerClasspath` in `prepareOffline` ({link-pr}/7892[7892])
@@ -108,7 +164,7 @@ __Changes since Mill {prev-version}:__
 * mill-contrib-vaadin: always build the production bundle, optional npm ci ({link-pr}/7928[7928])
 * Spotless: Support Formatting Markdown with Flexmark ({link-pr}/7936[7936])
 
-**Internal changes and dependency updates**
+__Internal changes and dependency updates:__
 
 * Add a regression test for relaying a line with an unparseable escape ({link-pr}/7847[7847]) ({link-pr}/7879[7879])
 * Kotlin: Fix API deprecations ({link-pr}/7881[7881])
@@ -145,8 +201,6 @@ _2026-11-04_
 
 __Changes since Mill {prev-version}:__
 
-**Features and Improvements**
-
 * New experimental `KotlinMultiplatformModule` with a JVM + JS example ({link-pr}/7071[7071])
 * Add `IntegrationTester.timing` to access task timings/profile ({link-pr}/7862[7862])
 * Honor YAML header config in `mill-build/build.mill` ({link-pr}/7816[7816])
@@ -155,7 +209,7 @@ __Changes since Mill {prev-version}:__
 * GenIdea: Handle empty and very long module file names ({link-pr}/7868[7868])
 * Fix incomplete escape sequence handling in `PromtLogger` ({link-pr}/7869[7869])
 
-**Internal changes and dependency updates**
+__Internal changes and dependency updates:__
 
 * Update test literals
 * Update pmd-dist to 7.29.0 ({link-pr}/7853[7853])
@@ -198,8 +252,6 @@ _2026-10-30_
 
 __Changes since Mill {prev-version}:__
 
-**Features and Improvements**
-
 * Dynamically map known root paths in cache files ({link-pr}/7725[7725])
 * New `mill.api.opt` API for configuration data containing paths ({link-pr}/7638[7638])
 * fix(android): make `createAndroidVirtualDevice` depend on `emulatorExe` ({link-pr}/7815[7815])
@@ -208,7 +260,7 @@ __Changes since Mill {prev-version}:__
 * GenIdea: Fix meta-build module name in `scala_compiler.xml` ({link-pr}/7848[7848])
 * Doc update for `--import` option ({link-pr}/7849[7849])
 
-**Internal changes and dependency updates**
+__Internal changes and dependency updates:__
 
 * Rebootstrap on Mill 1.3.1 ({link-pr}/7811[7811])
 * Add branch overview to readme
@@ -237,8 +289,6 @@ _2026-10-19_
 
 __Changes since Mill {prev-version}:__
 
-**Features and Improvements**
-
 * RunModule: retrieve `PATH` env variable in an input task ({link-pr}/7779[7779])
 * Add `-sourceroot` to `ScalaModule.mandatoryScalacOptions` ({link-pr}/7781[7781])
 * ScoverageModule: re-use the `bomMvnDeps` from the outer module ({link-pr}/7777[7777])
@@ -252,7 +302,7 @@ __Changes since Mill {prev-version}:__
 * `mill init`(android): support declarative builds ({link-pr}/7653[7653])
 * Report an error when arguments are given to a task that is not a command ({link-pr}/7808[7808])
 
-**Internal changes and dependency updates**
+__Internal changes and dependency updates:__
 
 * Rebootstrap on Mill 1.3.0 ({link-pr}/7769[7769])
 * Migrate deprecated Coursier API ({link-pr}/7674[7674])
