@@ -1,6 +1,6 @@
 # Default versions of the Python tools Mill runs, compiled into `mill.pythonlib.ToolVersions`.
 # Kept in requirements.txt format so that Dependabot can keep them up to date.
-coverage==7.16.2
+coverage==7.18.0
 pex==2.103.4
 pytest==9.1.1
 ruff==0.17.7
