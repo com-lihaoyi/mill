@@ -204,6 +204,14 @@ class GenIdeaImpl(
         .distinct
         .sorted
 
+    // `classes.jar`s extracted from AARs by coursier's archive cache, mapped to their AAR,
+    // which names the library and has its sources jar next to it
+    val aarClassesJars: Map[os.Path, os.Path] =
+      allResolved.flatMap(jar => originalAar(jar).map(jar -> _)).toMap
+
+    def shortLibName(path: os.Path): String =
+      aarClassesJars.get(path).fold(path.last)(_.last)
+
     val (wholeFileConfigs, configFileContributions) =
       resolvedModules
         .flatMap(_.configFileContributions)
@@ -228,7 +236,7 @@ class GenIdeaImpl(
       }
 
     val pathShortLibNameDuplicate = allResolved
-      .groupBy(_.last)
+      .groupBy(shortLibName)
       .filter(_._2.size > 1)
       .view
       .mapValues(_.sorted)
@@ -242,7 +250,7 @@ class GenIdeaImpl(
       .toMap
 
     val pathToLibName = allResolved
-      .map(p => p -> pathShortLibNameDuplicate.getOrElse(p, p.last))
+      .map(p => p -> pathShortLibNameDuplicate.getOrElse(p, shortLibName(p)))
       .toMap
 
     type ArtifactAndVersion = (String, String)
@@ -346,9 +354,14 @@ class GenIdeaImpl(
       }
 
     def resolvedLibraries(resolved: Seq[os.Path]): Seq[ResolvedLibrary] =
-      resolved
-        .map(toResolvedJar)
-        .collect { case Some(r) => r }
+      resolved.flatMap { path =>
+        aarClassesJars.get(path) match {
+          case Some(aar) =>
+            val sources = aar / os.up / s"${aar.baseName}-sources.jar"
+            Some(WithSourcesResolved(path, Option.when(os.exists(sources))(sources)))
+          case None => toResolvedJar(path)
+        }
+      }
 
     val compilerSettings: Map[(Seq[os.Path], Seq[String]), Seq[String]] =
       resolvedModules.groupMap(m => (m.pluginClasspath.map(os.Path(_)), m.scalaOptions))(m =>
@@ -991,6 +1004,17 @@ object GenIdeaImpl {
       current = current.getParent
     }
     all
+  }
+
+  /**
+   * The AAR a `classes.jar` was extracted from, when it is in an extracted
+   * `<name>.aar` directory whose path ends with the AAR's own path.
+   */
+  private def originalAar(classesJar: os.Path): Option[os.Path] = {
+    val extractDir = classesJar / os.up
+    if (classesJar.last != "classes.jar" || extractDir.ext != "aar") None
+    else
+      extractDir.segments.toSeq.tails.map(os.root / _).find(os.isFile)
   }
 
   sealed trait ResolvedLibrary { def path: os.Path }
