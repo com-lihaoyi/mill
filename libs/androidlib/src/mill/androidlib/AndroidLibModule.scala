@@ -116,7 +116,7 @@ trait AndroidLibModule extends AndroidModule with PublishModule {
       "-o",
       aarFile.toString,
       "-I",
-      androidSdkModule().androidJarPath().path.toString,
+      androidPlatform().androidJar.path.toString,
       "--manifest",
       androidMergedManifest().path.toString
     ).call(cwd = compiledRes)

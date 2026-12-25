@@ -11,7 +11,9 @@ trait GenIdeaAndroidModule extends mill.javalib.idea.GenIdeaModule {
   def javaModuleRef: mill.api.ModuleRef[AndroidModule]
 
   override private[mill] def extDependencies = Task {
-    super.extDependencies().filter(_.path.ext != "aar")
+    super.extDependencies()
+      .filter(_.path.ext != "aar")
+      .filterNot(javaModuleRef().androidModuleDepsPlatformJars().contains)
       ++ javaModuleRef().androidUnpackedAarMvnDeps().flatMap(_.classesJar)
   }
 
