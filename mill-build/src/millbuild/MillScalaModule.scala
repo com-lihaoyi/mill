@@ -78,9 +78,22 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
     val hasModuleDefs = binaryVersion == "2.13" || binaryVersion == "3"
     super.scalacPluginMvnDeps() ++
       Option.when(binaryVersion != "3")(Deps.acyclic) ++
-      Option.when(hasModuleDefs)(Deps.millModuledefsPlugin) ++
+      (if (hasModuleDefs) Seq(
+         Deps.millModuledefsPlugin
+           // sourcecode is too old
+           .exclude("com.lihaoyi" -> "sourcecode_3"),
+         // when cleaning up, also cleanup [[allScalacOptions]] / [[optionsFilter]]
+         Deps.sourcecode
+       )
+       else Seq()) ++
       Seq(Deps.unrollPlugin)
   }
+
+  // we need to remove the manually added sourceode dep which is not an plugin
+  private def optionsFilter(o: String): Boolean =
+    o.startsWith("-Xplugin:") && o.contains("sourcecode_3")
+
+  override def allScalacOptions: T[Seq[String]] = super.allScalacOptions().filterNot(optionsFilter)
 
   def mandatoryMvnDeps = Task {
     val sv = scalaVersion()
@@ -102,6 +115,9 @@ trait MillScalaModule extends ScalaModule with MillJavaModule with ScalafixModul
     def forkEnv = super.forkEnv() ++ outer.testForkEnv()
     override def repositoriesTask = super[MillJavaModule].repositoriesTask
     override def resolutionParams = super[MillJavaModule].resolutionParams
+
+    override def allScalacOptions: T[Seq[String]] =
+      super.allScalacOptions().filterNot(optionsFilter)
 
     def selectiveInputs: Seq[Task[?]] = null
     override def testForked(args: String*) = Task.Command(selectiveInputs = selectiveInputs) {
