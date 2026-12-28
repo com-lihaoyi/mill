@@ -17,8 +17,25 @@ private[mill] object LauncherOutFilesRecordStore {
     out / os.RelPath(DaemonFiles.perLauncherFilePath(runId))
 
   private def processStartMillis(pid: Long): Option[Long] =
-    java.lang.ProcessHandle.of(pid).toScala
-      .flatMap(_.info().startInstant().toScala.map(_.toEpochMilli))
+    java.lang.ProcessHandle.of(pid).toScala.flatMap(processStartMillis)
+
+  /**
+   * @return the start time of `ph`, or `None` if it is unavailable. On macOS, `info()` throws
+   *         a `RuntimeException`, losing the start time, when the OS refuses to let it read the
+   *         arguments of `ph`, e.g. in a sandbox (https://bugs.openjdk.org/browse/JDK-8397824).
+   */
+  private def processStartMillis(ph: ProcessHandle): Option[Long] =
+    try ph.info().startInstant().toScala.map(_.toEpochMilli)
+    catch { case _: RuntimeException => None }
+
+  private[internal] def isLive(ph: ProcessHandle, recordedStartMillis: Option[Long]): Boolean =
+    ph.isAlive && ((recordedStartMillis, processStartMillis(ph)) match {
+      // Defeat PID reuse: a recycled PID with a different start
+      // time means the original record is stale.
+      case (Some(recorded), Some(actual)) => recorded == actual
+      // Start time unavailable — PID-only check.
+      case _ => true
+    })
 
   def write(out: os.Path, runId: String, pid: Long, command: String): Unit = {
     val commandJson = ujson.write(ujson.Str(command))
@@ -95,17 +112,7 @@ private[mill] object LauncherOutFilesRecordStore {
       }
 
     def liveProcess(record: Record): Boolean =
-      java.lang.ProcessHandle.of(record.pid).toScala.exists { ph =>
-        if (!ph.isAlive) false
-        else record.processStartMillis match {
-          // Legacy record without start time — PID-only check.
-          case None => true
-          // Defeat PID reuse: a recycled PID with a different start
-          // time means the original record is stale.
-          case Some(recorded) =>
-            ph.info().startInstant().toScala.map(_.toEpochMilli).contains(recorded)
-        }
-      }
+      java.lang.ProcessHandle.of(record.pid).toScala.exists(isLive(_, record.processStartMillis))
 
     recordOpt match {
       case Some(record) if record.pid == -1L && keepUnreadable =>

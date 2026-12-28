@@ -104,10 +104,53 @@ object LauncherOutFilesImplTests extends TestSuite {
       } finally os.remove.all(out)
     }
 
+    test("isLive") {
+      val start = java.time.Instant.ofEpochMilli(1000L)
+
+      test("comparesStartTimes") {
+        val ph = processHandle(alive = true, Some(start))
+        assert(LauncherOutFilesRecordStore.isLive(ph, Some(1000L)))
+        assert(!LauncherOutFilesRecordStore.isLive(ph, Some(2000L)))
+        assert(LauncherOutFilesRecordStore.isLive(ph, None))
+      }
+      test("fallsBackToPidWhenStartTimeIsEmpty") {
+        val ph = processHandle(alive = true, None)
+        assert(LauncherOutFilesRecordStore.isLive(ph, Some(1000L)))
+      }
+      test("fallsBackToPidWhenInfoThrows") {
+        def denied = throw new RuntimeException("Operation not permitted")
+        val alive = processHandle(alive = true, denied)
+        val dead = processHandle(alive = false, denied)
+        assert(LauncherOutFilesRecordStore.isLive(alive, Some(1000L)))
+        assert(!LauncherOutFilesRecordStore.isLive(dead, Some(1000L)))
+      }
+    }
+
     test("runIdsAreReadable") {
       val runId = new LauncherOutFilesState().nextRunId()
 
       assert(runId.matches(raw"run-\d+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_pid-\d+"))
+    }
+  }
+
+  /** Stubs `isAlive` and `info().startInstant()`; `start` is evaluated by `info()` */
+  private def processHandle(alive: Boolean, start: => Option[java.time.Instant]): ProcessHandle = {
+    def stub[T](cls: Class[T])(results: PartialFunction[String, Any]): T =
+      cls.cast(java.lang.reflect.Proxy.newProxyInstance(
+        getClass.getClassLoader,
+        Array[Class[?]](cls),
+        (_, method, _) =>
+          method.getName match {
+            case "toString" => s"stub ${cls.getSimpleName}" // for utest's failure messages
+            case name => results(name).asInstanceOf[AnyRef]
+          }
+      ))
+
+    stub(classOf[ProcessHandle]) {
+      case "isAlive" => alive
+      case "info" =>
+        val startInstant = start.fold(java.util.Optional.empty())(java.util.Optional.of(_))
+        stub(classOf[ProcessHandle.Info]) { case "startInstant" => startInstant }
     }
   }
 

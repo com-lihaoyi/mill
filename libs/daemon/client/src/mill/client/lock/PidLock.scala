@@ -1,5 +1,7 @@
 package mill.client.lock
 
+import scala.jdk.OptionConverters.RichOptional
+
 /**
  * A lock implementation that uses atomic file creation and PID + timestamp checking.
  * This works on filesystems that don't support file locking (e.g. Docker containers on macOS),
@@ -72,16 +74,16 @@ class PidLock(path: String) extends Lock {
    *
    * Distinguishes "dead" from "start-time-unavailable": for a process owned by
    * another user or running in a restricted container, `startInstant()` can be
-   * empty even though the process is alive. In that case we fall back to
-   * PID-only liveness rather than mis-classifying a live holder as stale (which
-   * is exactly PidLock's Docker-on-mac / cross-user target).
+   * empty, or `info()` can throw, even though the process is alive. In that case
+   * we fall back to PID-only liveness rather than mis-classifying a live holder
+   * as stale (which is exactly PidLock's Docker-on-mac / cross-user target).
    */
   private def isHeldByLiveProcess(info: PidLock.LockInfo): Boolean = {
     ProcessHandle.of(info.pid).filter(_.isAlive) match {
       case h if h.isPresent =>
-        h.get().info().startInstant() match {
-          case start if start.isPresent => start.get().toEpochMilli == info.timestamp
-          case _ => true // alive but start time unavailable: PID-only fallback
+        PidLock.startMillis(h.get()) match {
+          case Some(start) => start == info.timestamp
+          case None => true // alive but start time unavailable: PID-only fallback
         }
       case _ => false // process genuinely absent / not alive = stale
     }
@@ -130,6 +132,15 @@ class PidLock(path: String) extends Lock {
 private[lock] object PidLock {
   private val PROCESS_START_TIME: Long =
     ProcessHandle.current().info().startInstant().get().toEpochMilli
+
+  /**
+   * @return the start time of `ph`, or `None` if it is unavailable. On macOS, `info()` throws
+   *         a `RuntimeException`, losing the start time, when the OS refuses to let it read the
+   *         arguments of `ph`, e.g. in a sandbox (https://bugs.openjdk.org/browse/JDK-8397824).
+   */
+  private[lock] def startMillis(ph: ProcessHandle): Option[Long] =
+    try ph.info().startInstant().toScala.map(_.toEpochMilli)
+    catch { case _: RuntimeException => None }
 
   private case class LockInfo(pid: Long, timestamp: Long)
 
