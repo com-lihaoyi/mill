@@ -26,3 +26,7 @@ follow the `.gitignore` syntax, allowing:
 This can be useful if your project has Java, Scala, or Kotlin source files
 in non-traditional folder layouts that may cause issues when loaded into
 your IDE as scripts
+
+If the scanning causes problems, disable it with:
+
+//| bspEnableScriptScan: false
