@@ -1,0 +1,45 @@
+// Scala 3 release candidate versions (e.g. `3.8.0-RC3`) are published to Maven Central
+// ahead of each Scala release. To test your project against the latest Scala 3 release
+// candidate, e.g. in a dedicated CI job, mix in the
+// {mill-doc-url}/api/latest/mill/scalalib/ScalaReleaseCandidateModule.html[`ScalaReleaseCandidateModule`]
+// trait. It sets the module's `scalaVersion` to the newest release candidate version found
+// in its `repositories`, even if a newer stable Scala version is available.
+//
+package build
+
+import mill.*
+import mill.api.*
+import mill.scalalib.*
+
+object foo extends ScalaReleaseCandidateModule {
+  override def mvnDeps = Seq(
+    mvn"org.scala-lang.modules::scala-xml:2.4.0"
+  )
+}
+
+// You can restrict the release candidate versions to pick from with
+// `scalaReleaseCandidateVersionPrefix`, for example to get the latest release candidate
+// of a given minor version, such as the Scala 3.3 LTS line:
+
+object bar extends ScalaReleaseCandidateModule {
+  override def scalaReleaseCandidateVersionPrefix = "3.3"
+}
+
+// Release candidate versions are meant to try out upcoming Scala releases in your project,
+// so Mill warns you when it first picks one, and whenever the picked release candidate
+// version changes, e.g. after a newer release candidate gets published.
+//
+// The available release candidates are listed on every run, but the repository metadata
+// listing them is cached by coursier (for 24 hours by default), and only the cached
+// metadata is used with `--offline`. The release candidate version is only picked again
+// when that list or `scalaReleaseCandidateVersionPrefix` change.
+
+/** Usage
+
+> ./mill foo.run You
+Hello You!
+
+> ./mill show bar.scalaVersion
+"3.3...-RC..."
+
+*/
