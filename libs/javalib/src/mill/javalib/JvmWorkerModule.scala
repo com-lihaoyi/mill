@@ -7,8 +7,17 @@ import mill.api.daemon.internal.{CompileProblemReporter, internal}
 import mill.javalib.CoursierModule.Resolver
 import mill.javalib.api.JvmWorkerUtil.isBinaryBridgeAvailable
 import mill.javalib.api.internal.InternalJvmWorkerApi
-import mill.javalib.api.{CompilationResult, JvmWorkerApi, JvmWorkerArgs, JvmWorkerUtil, Versions}
+import mill.javalib.api.{
+  CompilationResult,
+  JvmWorkerApi,
+  JvmWorkerArgs,
+  JvmWorkerFactoryApi,
+  JvmWorkerUtil,
+  Versions
+}
 import mill.javalib.api.internal.ZincCompilerBridgeProvider
+
+import java.util.ServiceLoader
 import scala.annotation.nowarn
 
 /**
@@ -182,10 +191,10 @@ trait JvmWorkerModule extends OfflineSupportModule with CoursierModule {
       close0 = () => ()
     )
 
-    cl.loadClass("mill.javalib.worker.JvmWorkerImpl")
-      .getConstructor(classOf[JvmWorkerArgs])
-      .newInstance(args)
-      .asInstanceOf[InternalJvmWorkerApi]
+    val factory = ServiceLoader.load(classOf[JvmWorkerFactoryApi], cl)
+      .findFirst().get()
+
+    factory.make(args)
   }
 
   private[mill] def scalaCompilerBridgeJarV2(

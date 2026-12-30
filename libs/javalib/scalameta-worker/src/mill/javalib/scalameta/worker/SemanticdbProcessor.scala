@@ -3,6 +3,7 @@
 
 package mill.javalib.scalameta.worker
 
+import mill.javalib.scalameta.SemanticDbProcessor as SemanticDbProcessorApi
 import java.math.BigInteger
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -10,9 +11,9 @@ import java.security.MessageDigest
 import scala.collection.mutable
 import scala.meta.internal.semanticdb.*
 
-object SemanticdbProcessor {
+object SemanticdbProcessor extends SemanticDbProcessorApi {
 
-  def postProcess(
+  override def postProcess(
       originalCode: String,
       originalPath: os.RelPath,
       adjust: Int => Option[Int],

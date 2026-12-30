@@ -6,8 +6,10 @@ import mill.util.JarManifest
 import mill.api.*
 import mill.api.Task.Simple as T
 import mill.javalib.Assembly.UnopenedInputStream
+import mill.javalib.jarjarabrams.JarJarAbramsWorker
 import mill.util.Jvm
 
+import java.util.ServiceLoader
 import scala.annotation.nowarn
 
 /**
@@ -183,20 +185,18 @@ object AssemblyModule extends ExternalModule with CoursierModule with OfflineSup
       )
     }
 
+  // TODO: change to return JarJarAbramsWorker when we can break bin-compat again
   @nowarn("msg=.*Workers should implement AutoCloseable.*")
   def jarjarabramsWorker
       : Task.Worker[(Seq[(String, String)], String, UnopenedInputStream) => Option[(
           String,
           UnopenedInputStream
       )]] = Task.Worker {
+    val worker = ServiceLoader.load(classOf[JarJarAbramsWorker], jarjarabramsWorkerClassloader())
+      .findFirst().get()
+
     (relocates: Seq[(String, String)], name: String, is: UnopenedInputStream) =>
-      jarjarabramsWorkerClassloader()
-        .loadClass("mill.javalib.jarjarabrams.impl.JarJarAbramsWorkerImpl")
-        .getMethods
-        .filter(_.getName == "apply")
-        .head
-        .invoke(null, relocates, name, is)
-        .asInstanceOf[Option[(String, UnopenedInputStream)]]
+      worker.apply(relocates, name, is)
   }
 
   override def millDiscover: Discover = Discover[this.type]

@@ -17,7 +17,7 @@ import upickle.default.ReadWriter.join
 
 import java.io.File
 import java.net.URLClassLoader
-import java.util.Properties
+import java.util.{Properties, ServiceLoader}
 import java.util.jar.JarFile
 import scala.annotation.tailrec
 import scala.util.Using
@@ -156,12 +156,9 @@ trait QuarkusModule extends JavaModule, OsDetectorModule { outer =>
    * full implementation steps.
    */
   def quarkusApplicationModelWorker: Task.Worker[ApplicationModelWorker] = Task.Worker {
-    quarkusApplicationModelWorkerClassloader().loadClass(
-      "mill.javalib.quarkus.ApplicationModelWorkerImpl"
-    )
-      .getDeclaredConstructor()
-      .newInstance()
-      .asInstanceOf[ApplicationModelWorker]
+    ServiceLoader
+      .load(classOf[ApplicationModelWorker], quarkusApplicationModelWorkerClassloader())
+      .findFirst().get()
   }
 
   /**

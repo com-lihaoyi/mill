@@ -1,10 +1,12 @@
 package mill.javalib
 
 import mill.*
+import mill.javalib.internal.MavenWorkerSupport.Api as MavenWorkerSupportApi
 import mill.javalib.publish.{Artifact, PublishInfo}
 import mill.util.Jvm
 import os.Path
 
+import java.util.ServiceLoader
 import scala.annotation.nowarn
 
 private[mill] trait MavenWorkerSupport extends CoursierModule with OfflineSupportModule {
@@ -24,11 +26,10 @@ private[mill] trait MavenWorkerSupport extends CoursierModule with OfflineSuppor
   }
 
   @nowarn("msg=.*Workers should implement AutoCloseable.*")
-  private[mill] def mavenWorker: Task.Worker[mill.javalib.internal.MavenWorkerSupport.Api] =
-    Task.Worker {
-      mavenWorkerClassloader().loadClass("mill.javalib.maven.worker.impl.WorkerImpl")
-        .getConstructor().newInstance().asInstanceOf[mill.javalib.internal.MavenWorkerSupport.Api]
-    }
+  private[mill] def mavenWorker: Task.Worker[MavenWorkerSupportApi] = Task.Worker {
+    ServiceLoader.load(classOf[MavenWorkerSupportApi], mavenWorkerClassloader())
+      .findFirst().get()
+  }
 }
 object MavenWorkerSupport {
   trait Api {

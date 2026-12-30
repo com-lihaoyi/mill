@@ -2,20 +2,8 @@ package mill.javalib.spotless
 
 import mill.api.TaskCtx
 import mill.javalib.spotless.*
-import mill.javalib.CoursierModule
 
 class SpotlessWorkerImpl(cleaners: Cleaners, git: GitRatchet) extends SpotlessWorker {
-
-  def this(
-      moduleDir: os.Path,
-      globalExcludes: Seq[String],
-      formats: Seq[Format],
-      resolver: CoursierModule.Resolver,
-      ctx: TaskCtx
-  ) = this(
-    Cleaners(moduleDir, globalExcludes, formats, toProvisioner(resolver)(using ctx)),
-    GitRatchet(moduleDir)
-  )
 
   def format(check: Boolean)(using ctx: TaskCtx.Log) = cleaners.format(check)
 

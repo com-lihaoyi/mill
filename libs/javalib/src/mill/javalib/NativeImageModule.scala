@@ -9,6 +9,7 @@ import mill.constants.{DaemonFiles, Util}
 import mill.javalib.graalvm.{GraalVMMetadataWorker, MetadataQuery, MetadataResult}
 
 import java.io.File
+import java.util.ServiceLoader
 import scala.util.Properties
 
 /**
@@ -190,9 +191,8 @@ trait NativeImageModule extends WithJvmWorkerModule, OfflineSupportModule {
    * metadata
    */
   def nativeGraalVMReachabilityMetadataWorker: Worker[GraalVMMetadataWorker] = Task.Worker {
-    nativeGraalVMReachabilityMetadataClassloader()
-      .loadClass("mill.javalib.graalvm.GraalVMMetadataWorkerImpl").getConstructor().newInstance()
-      .asInstanceOf[GraalVMMetadataWorker]
+    ServiceLoader.load(classOf[GraalVMMetadataWorker], nativeGraalVMReachabilityMetadataClassloader())
+      .findFirst().get
   }
 
   /**

@@ -8,6 +8,8 @@ import mill.javalib.classgraph.ClassgraphWorker
 import mill.javalib.{CoursierModule, Dep, OfflineSupportModule}
 import mill.util.Jvm
 
+import java.util.ServiceLoader
+
 trait ClassgraphWorkerModule extends CoursierModule with OfflineSupportModule {
 
   def classgraphWorkerClasspath: T[Seq[PathRef]] = Task {
@@ -31,9 +33,8 @@ trait ClassgraphWorkerModule extends CoursierModule with OfflineSupportModule {
   }
 
   def classgraphWorker: Task.Worker[ClassgraphWorker] = Task.Worker {
-    classgraphWorkerClassloader()
-      .loadClass("mill.javalib.classgraph.impl.ClassgraphWorkerImpl")
-      .getConstructor().newInstance().asInstanceOf[ClassgraphWorker]
+    ServiceLoader.load(classOf[ClassgraphWorker], classgraphWorkerClassloader())
+      .findFirst().get()
   }
 
 }
