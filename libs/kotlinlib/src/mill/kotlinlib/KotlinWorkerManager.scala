@@ -7,9 +7,10 @@ package mill.kotlinlib
 
 import mill.*
 import mill.api.{Discover, ExternalModule, TaskCtx}
-import mill.kotlinlib.worker.api.KotlinWorker
+import mill.kotlinlib.worker.api.{KotlinWorker, KotlinWorkerFactory, renderIntAsHex}
 import mill.util.ClassLoaderCachedFactory
-import mill.kotlinlib.worker.api.renderIntAsHex
+
+import java.util.ServiceLoader
 
 class KotlinWorkerManager()(using ctx: TaskCtx)
     extends ClassLoaderCachedFactory[KotlinWorker](ctx.jobs) {
@@ -42,12 +43,10 @@ object KotlinWorkerManager extends ExternalModule {
   )(using
       ctx: TaskCtx
   ): KotlinWorker = {
-    val className =
-      classOf[KotlinWorker].getPackage().getName().split("\\.").dropRight(1).mkString(
-        "."
-      ) + ".impl." + classOf[KotlinWorker].getSimpleName() + "Impl"
 
-    val impl = toolsClassLoader.loadClass(className)
+    val factory = ServiceLoader.load(classOf[KotlinWorkerFactory], toolsClassLoader)
+      .findFirst().get()
+
     // FIXME: this prevents reuse over JVM restarts but is safe with different snapshotting algorithms in different
     //  classloaders
     val classpathSnapshotCache =
@@ -55,24 +54,7 @@ object KotlinWorkerManager extends ExternalModule {
           if (cachePathIsStable) "stable-" else ""
         }classpath-snapshots" / renderIntAsHex(cachePathHashCode)
 
-    val worker = impl
-      .getConstructor(
-        classOf[os.Path],
-        classOf[Boolean]
-      )
-      .newInstance(classpathSnapshotCache, cachePathIsStable)
-      .asInstanceOf[KotlinWorker]
-
-    if (worker.getClass().getClassLoader() != toolsClassLoader) {
-      ctx.log.warn(
-        """Worker not loaded from worker classloader.
-          |You should not add the mill-kotlin-worker JAR to the mill build classpath""".stripMargin
-      )
-    }
-    if (worker.getClass().getClassLoader() == classOf[KotlinWorker].getClassLoader()) {
-      ctx.log.warn("Worker classloader used to load interface and implementation")
-    }
-    worker
+    factory.make(classpathSnapshotCache, cachePathIsStable)
   }
 
   override def millDiscover: Discover = Discover[this.type]
