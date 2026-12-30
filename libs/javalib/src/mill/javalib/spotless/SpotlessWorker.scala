@@ -33,10 +33,10 @@ trait SpotlessWorker extends AutoCloseable {
 @mill.api.daemon.internal.internal
 trait SpotlessWorkerFactory {
   def make(
-            moduleDir: os.Path,
-            globalExcludes: Seq[String],
-            formats: Seq[Format],
-            resolver: CoursierModule.Resolver,
-            ctx: TaskCtx
+      moduleDir: os.Path,
+      globalExcludes: Seq[String],
+      formats: Seq[Format],
+      resolver: CoursierModule.Resolver,
+      ctx: TaskCtx
   ): SpotlessWorker
 }

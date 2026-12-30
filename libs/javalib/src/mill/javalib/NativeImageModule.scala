@@ -191,7 +191,10 @@ trait NativeImageModule extends WithJvmWorkerModule, OfflineSupportModule {
    * metadata
    */
   def nativeGraalVMReachabilityMetadataWorker: Worker[GraalVMMetadataWorker] = Task.Worker {
-    ServiceLoader.load(classOf[GraalVMMetadataWorker], nativeGraalVMReachabilityMetadataClassloader())
+    ServiceLoader.load(
+      classOf[GraalVMMetadataWorker],
+      nativeGraalVMReachabilityMetadataClassloader()
+    )
       .findFirst().get
   }
 
