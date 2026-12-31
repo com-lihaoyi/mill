@@ -22,7 +22,7 @@ import scala.concurrent.duration.Duration
 import scala.concurrent.ExecutionContext.Implicits.global
 import java.nio.file.Files
 
-class ScalaNativeWorkerImpl extends mill.scalanativelib.worker.api.ScalaNativeWorkerApi {
+class ScalaNativeWorkerImpl extends ScalaNativeWorkerApi {
   implicit val scope: Scope = Scope.forever
 
   def logger(level: NativeLogLevel): Logger = {

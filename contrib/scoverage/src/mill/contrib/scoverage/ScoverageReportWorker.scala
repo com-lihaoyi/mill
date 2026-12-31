@@ -4,12 +4,10 @@ import mill.Task
 import mill.api.{Discover, ExternalModule, PathRef, TaskCtx}
 import mill.contrib.scoverage.ScoverageReportWorker.ScoverageReportWorkerApiBridge
 import mill.contrib.scoverage.api.ScoverageReportWorkerApi2
-import mill.contrib.scoverage.api.ScoverageReportWorkerApi2.{
-  ReportType,
-  Ctx as ApiCtx,
-  Logger as ApiLogger
-}
+import mill.contrib.scoverage.api.ScoverageReportWorkerApi2.{ReportType, Ctx as ApiCtx, Logger as ApiLogger}
 import os.Path
+
+import java.util.ServiceLoader
 
 class ScoverageReportWorker extends AutoCloseable {
 
@@ -33,12 +31,8 @@ class ScoverageReportWorker extends AutoCloseable {
           classpath.map(_.path).toVector,
           getClass.getClassLoader
         ) { cl =>
-          val a = cl
-            .loadClass("mill.contrib.scoverage.worker.ScoverageReportWorkerImpl")
-            .getDeclaredConstructor()
-            .newInstance()
-            .asInstanceOf[api.ScoverageReportWorkerApi2]
-
+          val a = ServiceLoader.load(classOf[api.ScoverageReportWorkerApi2], cl)
+            .findFirst().get()
           worker(a)
         }
       }

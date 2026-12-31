@@ -10,6 +10,7 @@ import mill.kotlinlib.{Dep, DepSyntax, KotlinModule, KotlinWorkerManager}
 import mill.util.{Jvm, Version}
 
 import java.io.File
+import java.util.ServiceLoader
 
 /**
  * Trait for KSP (Kotlin Symbol Processing) modules.
@@ -428,9 +429,8 @@ trait KspModule extends KotlinModule { outer =>
    * The in-process worker instance of the KSP 2 processor with the [[ksp2WorkerClassloader]].
    */
   def ksp2Worker: Worker[KspWorker] = Task.Worker {
-    ksp2WorkerClassloader()
-      .loadClass("mill.kotlinlib.ksp2.worker.KspWorkerImpl").getConstructor().newInstance()
-      .asInstanceOf[KspWorker]
+    ServiceLoader.load(classOf[KspWorker], ksp2WorkerClassloader())
+      .findFirst().get()
   }
 
   /**

@@ -7,6 +7,8 @@ import mill.javalib.{CoursierModule, Dep, DepSyntax, OfflineSupportModule}
 import mill.javalib.api.Versions
 import mill.javalib.spring.boot.worker.SpringBootTools
 
+import java.util.ServiceLoader
+
 trait SpringBootToolsModule extends CoursierModule, OfflineSupportModule {
 
   /**
@@ -40,28 +42,8 @@ trait SpringBootToolsModule extends CoursierModule, OfflineSupportModule {
   }
 
   def springBootToolsWorker: Worker[SpringBootTools] = Task.Worker {
-    val cl = springBootToolsClassLoader()
-    val className =
-      classOf[SpringBootTools].getPackage().getName() + ".impl." +
-        classOf[SpringBootTools].getSimpleName() + "Impl"
-
-    val worker = cl
-      .loadClass(className)
-      .getConstructor()
-      .newInstance()
-      .asInstanceOf[SpringBootTools]
-
-    if (worker.getClass().getClassLoader() != cl) {
-      Task.log.error(
-        s"""|Worker was not loaded from worker classloader.
-            |You should not add the ${Versions.millSpringBootWorkerDep} JAR to the mill build classpath"""
-          .stripMargin
-      )
-    }
-    if (worker.getClass().getClassLoader() == classOf[SpringBootTools].getClassLoader()) {
-      Task.log.error("Same worker classloader was used to load interface and implementation")
-    }
-    worker
+    ServiceLoader.load(classOf[SpringBootTools], springBootToolsClassLoader())
+      .findFirst().get()
   }
 
   override def prepareOffline(all: Flag): Task.Command[Seq[PathRef]] = Task.Command {
