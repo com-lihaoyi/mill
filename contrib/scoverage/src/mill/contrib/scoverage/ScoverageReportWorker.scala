@@ -4,7 +4,11 @@ import mill.Task
 import mill.api.{Discover, ExternalModule, PathRef, TaskCtx}
 import mill.contrib.scoverage.ScoverageReportWorker.ScoverageReportWorkerApiBridge
 import mill.contrib.scoverage.api.ScoverageReportWorkerApi2
-import mill.contrib.scoverage.api.ScoverageReportWorkerApi2.{ReportType, Ctx as ApiCtx, Logger as ApiLogger}
+import mill.contrib.scoverage.api.ScoverageReportWorkerApi2.{
+  ReportType,
+  Ctx as ApiCtx,
+  Logger as ApiLogger
+}
 import os.Path
 
 import java.util.ServiceLoader
