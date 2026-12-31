@@ -10,6 +10,8 @@ import mill.javalib.*
 import mill.util.{Jvm, Version}
 import mill.contrib.vaadin.internal.BuildInfo
 
+import java.util.ServiceLoader
+
 /**
  * Builds [[https://vaadin.com Vaadin Flow]] applications.
  *
@@ -125,11 +127,8 @@ trait VaadinModule extends JavaModule { outer =>
   }
 
   def vaadinWorker: Task.Worker[VaadinWorker] = Task.Worker {
-    vaadinWorkerClassLoader()
-      .loadClass("mill.contrib.vaadin.worker.VaadinWorkerImpl")
-      .getConstructor()
-      .newInstance()
-      .asInstanceOf[VaadinWorker]
+    ServiceLoader.load(classOf[VaadinWorker], vaadinWorkerClassLoader())
+      .findFirst().get()
   }
 
   /**
