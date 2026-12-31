@@ -1,9 +1,9 @@
 package mill.javalib.testrunner.entrypoint;
 
-import java.lang.reflect.Method;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.util.ServiceLoader;
 import java.util.stream.Stream;
 
 /**
@@ -39,10 +39,9 @@ public class MillTestRunnerMain {
       }
     };
 
-    Class<?> testRunnerCls = cl.loadClass("mill.javalib.testrunner.MillTestRunnerMain0");
-    Method mainMethod = testRunnerCls.getMethod("main0", String[].class, ClassLoader.class);
-
-    // Wrap in String[][] to counter varargs expansion
-    mainMethod.invoke(null, args, MillTestRunnerMain.class.getClassLoader());
+    ServiceLoader.load(MillTestRunner.class, cl)
+        .findFirst()
+        .get()
+        .run(args, MillTestRunnerMain.class.getClassLoader());
   }
 }

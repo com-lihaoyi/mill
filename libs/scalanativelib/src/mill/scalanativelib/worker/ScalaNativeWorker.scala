@@ -1,18 +1,18 @@
 package mill.scalanativelib.worker
 
-import mill.api.{Discover}
+import mill.api.Discover
 import mill.{Task, Worker}
-import mill.scalanativelib.worker.{api => workerApi}
-
+import mill.scalanativelib.worker.api.ScalaNativeWorkerApi
 import mill.util.ClassLoaderCachedFactory
 
+import java.util.ServiceLoader
+
 private[scalanativelib] class ScalaNativeWorker(jobs: Int)
-    extends ClassLoaderCachedFactory[workerApi.ScalaNativeWorkerApi](jobs) {
-  override def getValue(cl: ClassLoader) = cl
-    .loadClass("mill.scalanativelib.worker.ScalaNativeWorkerImpl")
-    .getDeclaredConstructor()
-    .newInstance()
-    .asInstanceOf[workerApi.ScalaNativeWorkerApi]
+    extends ClassLoaderCachedFactory[ScalaNativeWorkerApi](jobs) {
+  override def getValue(cl: ClassLoader) = {
+    ServiceLoader.load(classOf[ScalaNativeWorkerApi], cl)
+      .findFirst().get()
+  }
 }
 
 private[scalanativelib] object ScalaNativeWorkerExternalModule extends mill.api.ExternalModule {

@@ -1,11 +1,13 @@
 package mill.javalib.spotless
 
 import mainargs.Flag
-import mill.constants.OutFiles.OutFiles.{out, bspOut, defaultBspOut}
+import mill.constants.OutFiles.OutFiles.{bspOut, defaultBspOut, out}
 import mill.api.*
 import mill.api.internal.RootModule0
 import mill.javalib.{CoursierModule, Dep, OfflineSupportModule}
 import mill.util.Jvm
+
+import java.util.ServiceLoader
 
 /**
  * Enables formatting files using [[https://github.com/diffplug/spotless Spotless]].
@@ -104,23 +106,16 @@ trait SpotlessModule extends CoursierModule, OfflineSupportModule {
 
   private def spotlessWorker = Task.Worker {
     BuildCtx.withFilesystemCheckerDisabled {
-      spotlessWorkerClassloader()
-        .loadClass("mill.javalib.spotless.SpotlessWorkerImpl")
-        .getConstructor(
-          classOf[os.Path],
-          classOf[Seq[String]],
-          classOf[Seq[Format]],
-          classOf[CoursierModule.Resolver],
-          classOf[TaskCtx]
-        )
-        .newInstance(
-          moduleDir,
-          spotlessExcludes(),
-          spotlessFormats(),
-          defaultResolver(),
-          Task.ctx()
-        )
-        .asInstanceOf[SpotlessWorker]
+      val factory = ServiceLoader.load(classOf[SpotlessWorkerFactory], spotlessWorkerClassloader())
+        .findFirst().get()
+
+      factory.make(
+        moduleDir,
+        spotlessExcludes(),
+        spotlessFormats(),
+        defaultResolver(),
+        Task.ctx()
+      )
     }
   }
 

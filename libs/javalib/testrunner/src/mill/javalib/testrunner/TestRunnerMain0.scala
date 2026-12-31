@@ -1,9 +1,10 @@
 package mill.javalib.testrunner
 
+import mill.javalib.testrunner.entrypoint.MillTestRunner
 import mill.api.daemon.internal.{TestReporter, internal}
 
-@internal object MillTestRunnerMain0 {
-  def main0(args: Array[String], classLoader: ClassLoader): Unit = {
+@internal object MillTestRunnerMain0 extends MillTestRunner {
+  override def run(args: Array[String], classLoader: ClassLoader): Unit = {
     try {
       val testArgs = upickle.read[TestArgs](os.read(os.Path(args(1))))
       testArgs.sysProps.foreach { case (k, v) => System.setProperty(k, v) }

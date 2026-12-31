@@ -1,6 +1,7 @@
 package mill.javalib.spotless
 
 import mill.api.{PathRef, TaskCtx}
+import mill.javalib.CoursierModule
 
 @mill.api.daemon.internal.internal
 trait SpotlessWorker extends AutoCloseable {
@@ -27,4 +28,15 @@ trait SpotlessWorker extends AutoCloseable {
   def ratchet(check: Boolean, staged: Boolean, from: String, to: Option[String])(using
       TaskCtx.Log & TaskCtx.Workspace
   ): Unit
+}
+
+@mill.api.daemon.internal.internal
+trait SpotlessWorkerFactory {
+  def make(
+      moduleDir: os.Path,
+      globalExcludes: Seq[String],
+      formats: Seq[Format],
+      resolver: CoursierModule.Resolver,
+      ctx: TaskCtx
+  ): SpotlessWorker
 }

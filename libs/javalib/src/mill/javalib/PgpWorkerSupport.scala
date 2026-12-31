@@ -1,8 +1,10 @@
 package mill.javalib
 
 import mill.*
+import mill.javalib.api.PgpWorkerApi
 import mill.util.Jvm
 
+import java.util.ServiceLoader
 import scala.annotation.nowarn
 
 private[mill] trait PgpWorkerSupport extends CoursierModule with OfflineSupportModule {
@@ -18,9 +20,9 @@ private[mill] trait PgpWorkerSupport extends CoursierModule with OfflineSupportM
   }
 
   @nowarn("msg=.*Workers should implement AutoCloseable.*")
-  private[mill] def pgpWorker: Task.Worker[mill.javalib.api.PgpWorkerApi] =
+  private[mill] def pgpWorker: Task.Worker[PgpWorkerApi] =
     Task.Worker {
-      pgpWorkerClassloader().loadClass("mill.javalib.pgp.worker.PgpSignerWorker")
-        .getConstructor().newInstance().asInstanceOf[mill.javalib.api.PgpWorkerApi]
+      ServiceLoader.load(classOf[PgpWorkerApi], pgpWorkerClassloader())
+        .findFirst().get()
     }
 }

@@ -11,6 +11,8 @@ import mill.contrib.scoverage.api.ScoverageReportWorkerApi2.{
 }
 import os.Path
 
+import java.util.ServiceLoader
+
 class ScoverageReportWorker extends AutoCloseable {
 
   def bridge(classpath: Seq[PathRef]): ScoverageReportWorkerApiBridge = {
@@ -33,12 +35,8 @@ class ScoverageReportWorker extends AutoCloseable {
           classpath.map(_.path).toVector,
           getClass.getClassLoader
         ) { cl =>
-          val a = cl
-            .loadClass("mill.contrib.scoverage.worker.ScoverageReportWorkerImpl")
-            .getDeclaredConstructor()
-            .newInstance()
-            .asInstanceOf[api.ScoverageReportWorkerApi2]
-
+          val a = ServiceLoader.load(classOf[api.ScoverageReportWorkerApi2], cl)
+            .findFirst().get()
           worker(a)
         }
       }

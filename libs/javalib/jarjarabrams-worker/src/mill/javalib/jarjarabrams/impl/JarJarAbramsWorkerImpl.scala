@@ -1,13 +1,14 @@
 package mill.javalib.jarjarabrams.impl
 
+import mill.javalib.jarjarabrams.JarJarAbramsWorker
 import com.eed3si9n.jarjarabrams.{ShadePattern, Shader}
 
 import java.io.{ByteArrayInputStream, InputStream}
 
-object JarJarAbramsWorkerImpl {
+object JarJarAbramsWorkerImpl extends JarJarAbramsWorker {
   type UnopenedInputStream = () => InputStream
 
-  def apply(
+  override def apply(
       relocates: Seq[(String, String)],
       name: String,
       inputStream: UnopenedInputStream

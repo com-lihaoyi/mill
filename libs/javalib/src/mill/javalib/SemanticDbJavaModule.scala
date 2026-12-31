@@ -6,10 +6,12 @@ import mill.util.BuildInfo
 import mill.javalib.api.{CompilationResult, JvmWorkerUtil}
 import mill.util.Version
 import mill.{T, Task}
-
 import mill.api.daemon.internal.bsp.BspBuildTarget
 import mill.javalib.api.internal.ZincOp
 import mill.javalib.internal.WrappedSources
+import mill.javalib.scalameta.SemanticDbProcessor
+
+import java.util.ServiceLoader
 
 @experimental
 trait SemanticDbJavaModule extends CoursierModule with SemanticDbJavaModuleApi
@@ -295,16 +297,14 @@ object SemanticDbJavaModule extends ExternalModule with CoursierModule {
         workerClasspath,
         parent = getClass.getClassLoader
       ) { cl =>
-        val cls = cl.loadClass("mill.javalib.scalameta.worker.SemanticdbProcessor")
-        cls.getMethods.find(_.getName == "postProcess")
-          .get
-          .invoke(
-            null,
+        ServiceLoader.load(classOf[SemanticDbProcessor], cl)
+          .findFirst().get()
+          .postProcess(
             os.read(source),
             source.relativeTo(sourceroot),
             (lineIdx: Int) => Some(lineIdx - firstLineIdx).filter(_ >= 0),
             generatedSourceSemdb
-          ).asInstanceOf[Array[Byte]]
+          )
       }
 
       val sourceSemdbSubPath = {
