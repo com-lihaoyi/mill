@@ -189,7 +189,7 @@ object Deps {
   val openJson = mvn"com.github.openjson:openjson:1.0.13"
 
   val testng_api = mvn"org.testng:testng:7.5.1" // scala-steward:off
-  val testng_runtime = mvn"org.testng:testng:7.12.0"
+  val testng_runtime = mvn"org.testng:testng:7.13.0"
   val sbtTestInterface_api = mvn"org.scala-sbt:test-interface:1.0" // scala-steward:off
   def scalaCompiler(scalaVersion: String) = {
     if (JvmWorkerUtil.isScala3(scalaVersion)) mvn"org.scala-lang:scala3-compiler_3:${scalaVersion}"
