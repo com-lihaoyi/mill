@@ -39,12 +39,22 @@ on:
   push:
     branches-ignore:
       - '**-patch-**'
+    paths-ignore:
+      # Root-only documentation changes (e.g. changelog.adoc, readme.adoc, *.md)
+      # don't affect code or build config, so they don't need the test suite.
+      # Only match the repo root (no `**`), so doc-generating example/integration
+      # changes deeper in the tree still run tests.
+      - '*.md'
+      - '*.adoc'
   pull_request:
     types:
       - opened
       - reopened
       - synchronize
       - ready_for_review
+    paths-ignore:
+      - '*.md'
+      - '*.adoc'
   workflow_dispatch:
 
 # cancel older runs of a pull request;

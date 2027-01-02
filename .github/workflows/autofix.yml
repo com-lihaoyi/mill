@@ -1,6 +1,19 @@
 name: 'autofix.ci'
 on:
   pull_request:
+    paths:
+      # Autofix only touches source files and the formatter/linter configs that
+      # drive them, so restrict the workflow to those paths rather than running
+      # (and posting an autofix commit) on docs-only changes.
+      - '**.scala'
+      - '**.mill'
+      - '**.java'
+      - '**.kt'
+      - '**.kts'
+      - '.scalafmt.conf'
+      - '.scalafix.conf'
+      - '.editorconfig'
+      - '.github/workflows/autofix.yml'
 jobs:
   autofix:
     if: github.event.pull_request.draft == false
